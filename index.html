@@ -158,6 +158,11 @@
       border-color: #94a3b8;
     }
 
+    /* Keep Vehicle No. visually uppercase */
+    #vehicle {
+      text-transform: uppercase;
+    }
+
     /* Highlight the active input box when typing */
     input:focus, select:focus, textarea:focus {
       outline: none;
@@ -818,7 +823,7 @@
       address: 'Plot no: 130/1, Phase-II, IDA, Cherlapally, Medchal -Malkajgiri District, Telangana - 500051',
       gstin: '36AADCM6431D1ZR',
       email: 'manjeerapipes41@gmail.com',
-      phone: '',
+      phone: '+91 9666655598, +91 9440285008',
       logo: 'logo.png'
     };
 
@@ -1728,6 +1733,14 @@
       hasUnsavedChanges = true;
       scheduleAutoSave();
     };
+
+    // Force Vehicle No. to always stay ALL CAPS while typing (preserving cursor position)
+    getEl('vehicle').addEventListener('input', function () {
+      const start = this.selectionStart;
+      const end = this.selectionEnd;
+      this.value = this.value.toUpperCase();
+      this.setSelectionRange(start, end);
+    });
 
     // Any typing inside the form marks unsaved changes, clears previous warnings, and schedules auto-save
     getEl('challanForm').addEventListener('input', function (event) {
