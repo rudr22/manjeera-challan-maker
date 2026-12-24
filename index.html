@@ -297,22 +297,28 @@
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
-      align-items: center;
+      align-items: flex-end;
       margin-bottom: 10px;
     }
 
-    /* Month dropdown inside Saved Challans */
-    .listControls select {
+    /* Compact filter label+input groups inside Saved Challans */
+    .listControls label {
+      min-width: 130px;
+    }
+
+    /* Month/year dropdown and date filters inside Saved Challans */
+    .listControls select,
+    .listControls input[type="date"] {
       width: auto;
-      min-width: 175px;
-      margin-top: 0;
+      min-width: 140px;
+      margin-top: 4px;
     }
 
     /* Search box inside Saved Challans */
-    .listControls input {
+    .listControls input[type="search"] {
       flex: 1;
-      min-width: 200px;
-      margin-top: 0;
+      min-width: 220px;
+      margin-top: 4px;
     }
 
     /* Scrollable list container for monthly challans */
@@ -594,12 +600,28 @@
       </div>
     </header>
 
-    <!-- Saved Challans list: month selector, search, and clickable challans -->
+    <!-- Saved Challans list: year, month, date range, search, and clickable challans -->
     <section id="savedSection">
       <h2>Saved challans</h2>
       <div class="listControls">
-        <select id="monthSelect" title="Select month"></select>
-        <input id="searchBox" type="search" placeholder="Search by D.C. No., company, or vehicle...">
+        <label>Year
+          <select id="yearSelect" title="Filter by year"></select>
+        </label>
+        <label>Month
+          <select id="monthSelect" title="Filter by month"></select>
+        </label>
+        <label>From date
+          <input id="fromDate" type="date" title="Filter from date">
+        </label>
+        <label>To date
+          <input id="toDate" type="date" title="Filter to date">
+        </label>
+      </div>
+      <div class="listControls">
+        <label style="flex:1;min-width:220px">Search (D.C. No., company/receiver, GSTIN, vehicle)
+          <input id="searchBox" type="search" placeholder="Type D.C. No., company name, GSTIN, or vehicle...">
+        </label>
+        <button type="button" id="clearFiltersBtn">Clear filters</button>
         <button type="button" id="importBtn">Import old files</button>
       </div>
       <div class="challanListWrap">
@@ -609,6 +631,7 @@
               <th>D.C. No.</th>
               <th>Date</th>
               <th>Company (M/s.)</th>
+              <th>GSTIN</th>
               <th>Vehicle No.</th>
             </tr>
           </thead>
@@ -1247,27 +1270,45 @@
       return (monthNames[idx] || parts[1]) + ' ' + parts[0];
     }
 
-    // Render the filtered list of challans for the selected month
+    // Render the filtered list of challans (by year, month, date range, and search text)
     function renderChallanList() {
       const tbody = getEl('challanListBody');
+      const selectedYear = getEl('yearSelect').value;
+      const selectedMonth = getEl('monthSelect').value;
+      const fromDate = getEl('fromDate').value;
+      const toDate = getEl('toDate').value;
       const query = getEl('searchBox').value.trim().toLowerCase();
       tbody.innerHTML = '';
 
       const filtered = currentMonthChallans.filter(function (c) {
+        const cDate = String(c.date || '');
+        if (selectedYear !== 'ALL' && !cDate.startsWith(selectedYear + '-')) {
+          return false;
+        }
+        if (selectedMonth !== 'ALL' && cDate.slice(0, 7) !== selectedMonth) {
+          return false;
+        }
+        if (fromDate && (!cDate || cDate < fromDate)) {
+          return false;
+        }
+        if (toDate && (!cDate || cDate > toDate)) {
+          return false;
+        }
         if (!query) {
           return true;
         }
         return (
           String(c.no || '').toLowerCase().includes(query) ||
           String(c.to || '').toLowerCase().includes(query) ||
+          String(c.togst || '').toLowerCase().includes(query) ||
           String(c.vehicle || '').toLowerCase().includes(query)
         );
       });
 
       if (filtered.length === 0) {
         const emptyRow = document.createElement('tr');
-        emptyRow.innerHTML = '<td colspan="4" class="emptyList">' +
-          (hasDefaultFolder ? 'No challans found for this month.' : 'Choose a save folder (or save your first challan) to see monthly challans here.') +
+        emptyRow.innerHTML = '<td colspan="5" class="emptyList">' +
+          (hasDefaultFolder ? 'No challans match your filters.' : 'Choose a save folder (or save your first challan) to see monthly challans here.') +
           '</td>';
         tbody.appendChild(emptyRow);
         return;
@@ -1282,6 +1323,7 @@
           '<td><b>' + escapeHtml(challan.no) + '</b></td>' +
           '<td>' + formatDateDMY(challan.date) + '</td>' +
           '<td>' + escapeHtml(challan.to) + '</td>' +
+          '<td>' + escapeHtml(challan.togst || '') + '</td>' +
           '<td>' + escapeHtml(challan.vehicle || '') + '</td>';
 
         tr.onclick = function () {
@@ -1290,7 +1332,7 @@
           }
           fillFormData(challan);
           currentChallanId = challan.id;
-          loadedMonthKey = String(challan.date || '').slice(0, 7) || getEl('monthSelect').value;
+          loadedMonthKey = String(challan.date || '').slice(0, 7) || getTodayDate().slice(0, 7);
           hasUnsavedChanges = false;
           armedAction = '';
           setFormLocked(true);
@@ -1302,13 +1344,19 @@
       });
     }
 
-    // Load a month's challans and available months from disk
+    // Load challans for the selected month (or ALL when filtering across months/year/date range)
     async function refreshMonthList(preferredMonth) {
       if (!window.desktopAPI) {
         return;
       }
-      const monthKey = preferredMonth || getEl('monthSelect').value || getTodayDate().slice(0, 7);
-      const res = await window.desktopAPI.listMonthChallans(monthKey);
+      const fromDate = getEl('fromDate').value;
+      const toDate = getEl('toDate').value;
+      const monthDropdown = getEl('monthSelect');
+      const yearDropdown = getEl('yearSelect');
+
+      const desiredMonth = preferredMonth || monthDropdown.value || getTodayDate().slice(0, 7);
+      const queryKey = (desiredMonth === 'ALL' || fromDate || toDate || yearDropdown.value === 'ALL') ? 'ALL' : desiredMonth;
+      const res = await window.desktopAPI.listMonthChallans(queryKey);
 
       if (res.folder) {
         hasDefaultFolder = true;
@@ -1318,16 +1366,35 @@
         writeStorage('used', res.usedNumbers);
       }
 
-      // Populate month selector dropdown
-      const select = getEl('monthSelect');
-      select.innerHTML = '';
-      (res.months || [monthKey]).forEach(function (m) {
+      const availableMonths = res.months || [getTodayDate().slice(0, 7)];
+
+      // Populate Year dropdown (All years + distinct years)
+      const prevYear = yearDropdown.value;
+      const years = Array.from(new Set(availableMonths.map(function (m) { return m.slice(0, 4); }))).sort().reverse();
+      yearDropdown.innerHTML = '<option value="ALL">All years</option>';
+      years.forEach(function (y) {
+        const opt = document.createElement('option');
+        opt.value = y;
+        opt.textContent = y;
+        yearDropdown.appendChild(opt);
+      });
+      if (preferredMonth && preferredMonth !== 'ALL') {
+        yearDropdown.value = preferredMonth.slice(0, 4);
+      } else if (prevYear && Array.from(yearDropdown.options).some(function (o) { return o.value === prevYear; })) {
+        yearDropdown.value = prevYear;
+      } else {
+        yearDropdown.value = getTodayDate().slice(0, 4);
+      }
+
+      // Populate Month dropdown (All months + available months)
+      monthDropdown.innerHTML = '<option value="ALL">All months</option>';
+      availableMonths.forEach(function (m) {
         const opt = document.createElement('option');
         opt.value = m;
         opt.textContent = formatMonthLabel(m);
-        select.appendChild(opt);
+        monthDropdown.appendChild(opt);
       });
-      select.value = monthKey;
+      monthDropdown.value = desiredMonth;
 
       currentMonthChallans = res.challans || [];
       renderChallanList();
@@ -1555,8 +1622,10 @@
       }
       if (window.desktopAPI && window.desktopAPI.savePDF) {
         const challanNo = getEl('no').value.trim().replace(/[^\w-]/g, '-') || '1';
+        const challanMonthKey = getEl('date').value ? getEl('date').value.slice(0, 7) : getTodayDate().slice(0, 7);
         const result = await window.desktopAPI.savePDF({
-          suggestedName: 'Challan ' + challanNo + '.pdf'
+          suggestedName: 'Challan ' + challanNo + '.pdf',
+          monthKey: challanMonthKey
         });
         if (!result.canceled) {
           showMessage('Saved PDF to ' + result.filePath);
@@ -1576,13 +1645,35 @@
 
     // --- Run on page load ---
 
-    // Filter the Saved Challans list as the user types in the search box
+    // Filter the Saved Challans list as the user types or changes dates/year/month
     getEl('searchBox').addEventListener('input', renderChallanList);
+    getEl('fromDate').addEventListener('change', function () {
+      refreshMonthList(getEl('monthSelect').value);
+    });
+    getEl('toDate').addEventListener('change', function () {
+      refreshMonthList(getEl('monthSelect').value);
+    });
+    getEl('yearSelect').addEventListener('change', function () {
+      getEl('monthSelect').value = 'ALL';
+      refreshMonthList('ALL');
+    });
 
     // Reload challans when a different month is selected
     getEl('monthSelect').addEventListener('change', function () {
-      refreshMonthList(getEl('monthSelect').value);
+      const m = getEl('monthSelect').value;
+      if (m !== 'ALL') {
+        getEl('yearSelect').value = m.slice(0, 4);
+      }
+      refreshMonthList(m);
     });
+
+    // Clear all filters and return to the current month
+    getEl('clearFiltersBtn').onclick = function () {
+      getEl('searchBox').value = '';
+      getEl('fromDate').value = '';
+      getEl('toDate').value = '';
+      refreshMonthList(getTodayDate().slice(0, 7));
+    };
 
     // Import old single-challan .json files into the monthly files
     getEl('importBtn').onclick = async function () {

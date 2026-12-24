@@ -40,16 +40,26 @@ function getCurrentMonthKey() {
   return now.toISOString().slice(0, 7);
 }
 
-// Convert YYYY-MM (e.g. "2026-12") into "Challans December 2026.json"
-function getMonthFileName(monthKey) {
+// Convert YYYY-MM (e.g. "2026-12") into "December 2026" for the subfolder name
+function getMonthFolderName(monthKey) {
   const parts = String(monthKey || '').split('-');
   const year = parts[0];
   const monthIndex = parseInt(parts[1], 10) - 1;
   const monthName = MONTH_NAMES[monthIndex];
   if (!year || !monthName) {
-    return 'Challans ' + monthKey + '.json';
+    return monthKey;
   }
-  return 'Challans ' + monthName + ' ' + year + '.json';
+  return monthName + ' ' + year;
+}
+
+// Convert YYYY-MM (e.g. "2026-12") into "Challans December 2026.json"
+function getMonthFileName(monthKey) {
+  return 'Challans ' + getMonthFolderName(monthKey) + '.json';
+}
+
+// Get the full file path for a month's JSON inside its month subfolder (e.g. <folder>/December 2026/Challans December 2026.json)
+function getMonthFilePath(folder, monthKey) {
+  return path.join(folder, getMonthFolderName(monthKey), getMonthFileName(monthKey));
 }
 
 // Extract YYYY-MM from a filename like "Challans December 2026.json" (returns null if not a match)
@@ -83,12 +93,15 @@ function readMonthFileStrict(filePath, monthKey) {
 
 // Create a backup copy before modifying an existing monthly file, then write atomically
 function writeMonthFileSafely(folder, monthKey, monthData) {
+  const monthDir = path.join(folder, getMonthFolderName(monthKey));
+  fs.mkdirSync(monthDir, { recursive: true });
+
   const fileName = getMonthFileName(monthKey);
-  const filePath = path.join(folder, fileName);
+  const filePath = path.join(monthDir, fileName);
 
   // Back up the existing file before overwriting it
   if (fs.existsSync(filePath)) {
-    const backupDir = path.join(folder, 'backups');
+    const backupDir = path.join(monthDir, 'backups');
     fs.mkdirSync(backupDir, { recursive: true });
     const backupName = fileName.replace(/\.json$/i, '.backup.json');
     fs.copyFileSync(filePath, path.join(backupDir, backupName));
@@ -98,39 +111,72 @@ function writeMonthFileSafely(folder, monthKey, monthData) {
   const tempPath = filePath + '.tmp';
   fs.writeFileSync(tempPath, JSON.stringify(monthData, null, 2), 'utf8');
   fs.renameSync(tempPath, filePath);
-  return fileName;
+  return getMonthFolderName(monthKey) + '/' + fileName;
 }
 
-// Scan all monthly files in the save folder to list available months and used D.C. numbers
+// Find the existing monthly file path (prefers <folder>/<Month Year>/..., falls back to legacy flat path)
+function resolveExistingMonthFilePath(folder, monthKey) {
+  const nestedPath = getMonthFilePath(folder, monthKey);
+  if (fs.existsSync(nestedPath)) {
+    return nestedPath;
+  }
+  const flatPath = path.join(folder, getMonthFileName(monthKey));
+  if (fs.existsSync(flatPath)) {
+    return flatPath;
+  }
+  return nestedPath;
+}
+
+// Scan all monthly subfolders (and any legacy flat files) to list months, challans, and used D.C. numbers
 function scanFolderMetadata(folder) {
   const monthsSet = new Set([getCurrentMonthKey()]);
   const usedNumbers = {};
+  const monthFiles = {};
 
   if (!folder || !fs.existsSync(folder)) {
-    return { months: Array.from(monthsSet).sort().reverse(), usedNumbers: usedNumbers };
+    return {
+      months: Array.from(monthsSet).sort().reverse(),
+      usedNumbers: usedNumbers,
+      monthFiles: monthFiles
+    };
   }
 
-  const entries = fs.readdirSync(folder);
-  entries.forEach(function (entryName) {
-    const monthKey = parseMonthKeyFromFileName(entryName);
-    if (!monthKey) {
-      return;
-    }
+  function inspectFile(filePath, monthKey) {
     monthsSet.add(monthKey);
     try {
-      const result = readMonthFileStrict(path.join(folder, entryName), monthKey);
+      const result = readMonthFileStrict(filePath, monthKey);
+      monthFiles[monthKey] = result.data.challans;
       result.data.challans.forEach(function (challan) {
         if (challan && challan.no) {
           usedNumbers[challan.no] = challan.id;
         }
       });
     } catch (error) {
-      // Leave corrupt files untouched; do not overwrite them
+      // Leave corrupt files untouched
+    }
+  }
+
+  const entries = fs.readdirSync(folder, { withFileTypes: true });
+  entries.forEach(function (entry) {
+    if (entry.isDirectory()) {
+      const subDir = path.join(folder, entry.name);
+      const subFiles = fs.readdirSync(subDir);
+      subFiles.forEach(function (subName) {
+        const monthKey = parseMonthKeyFromFileName(subName);
+        if (monthKey) {
+          inspectFile(path.join(subDir, subName), monthKey);
+        }
+      });
+    } else {
+      const monthKey = parseMonthKeyFromFileName(entry.name);
+      if (monthKey && !monthFiles[monthKey]) {
+        inspectFile(path.join(folder, entry.name), monthKey);
+      }
     }
   });
 
   const sortedMonths = Array.from(monthsSet).sort().reverse();
-  return { months: sortedMonths, usedNumbers: usedNumbers };
+  return { months: sortedMonths, usedNumbers: usedNumbers, monthFiles: monthFiles };
 }
 
 // Create the main desktop window
@@ -201,7 +247,7 @@ ipcMain.handle('choose-save-folder', async function () {
   return await promptAndSaveFolder();
 });
 
-// List challans for a given month (YYYY-MM), plus all available months and used D.C. numbers
+// List challans for a given monthKey ("2026-12"), or "ALL" to return challans across all months for year/date-range filtering
 ipcMain.handle('list-month-challans', function (event, monthKey) {
   const settings = readSettings();
   const folder = settings.saveFolder || '';
@@ -217,7 +263,22 @@ ipcMain.handle('list-month-challans', function (event, monthKey) {
     };
   }
 
-  const filePath = path.join(folder, getMonthFileName(targetMonth));
+  if (targetMonth === 'ALL') {
+    let allChallans = [];
+    meta.months.forEach(function (mKey) {
+      if (meta.monthFiles[mKey]) {
+        allChallans = allChallans.concat(meta.monthFiles[mKey]);
+      }
+    });
+    return {
+      folder: folder,
+      months: meta.months,
+      challans: allChallans,
+      usedNumbers: meta.usedNumbers
+    };
+  }
+
+  const filePath = resolveExistingMonthFilePath(folder, targetMonth);
   try {
     const result = readMonthFileStrict(filePath, targetMonth);
     return {
@@ -260,7 +321,7 @@ ipcMain.handle('save-challan-monthly', async function (event, payload) {
     return { error: 'D.C. No. ' + challan.no + ' is already used.' };
   }
 
-  const newFilePath = path.join(folder, getMonthFileName(newMonthKey));
+  const newFilePath = resolveExistingMonthFilePath(folder, newMonthKey);
   let newMonthData;
   try {
     newMonthData = readMonthFileStrict(newFilePath, newMonthKey).data;
@@ -270,7 +331,7 @@ ipcMain.handle('save-challan-monthly', async function (event, payload) {
 
   // If the challan's date moved to a different month, remove it from the old month's file first
   if (previousMonthKey && previousMonthKey !== newMonthKey) {
-    const oldFilePath = path.join(folder, getMonthFileName(previousMonthKey));
+    const oldFilePath = resolveExistingMonthFilePath(folder, previousMonthKey);
     if (fs.existsSync(oldFilePath)) {
       let oldMonthData;
       try {
@@ -353,7 +414,7 @@ ipcMain.handle('import-old-challans', async function () {
 
       const monthKey = (d.date && String(d.date).slice(0, 7)) || getCurrentMonthKey();
       if (!monthCache[monthKey]) {
-        const mPath = path.join(folder, getMonthFileName(monthKey));
+        const mPath = resolveExistingMonthFilePath(folder, monthKey);
         monthCache[monthKey] = readMonthFileStrict(mPath, monthKey).data;
       }
 
@@ -388,12 +449,16 @@ ipcMain.handle('import-old-challans', async function () {
   };
 });
 
-// Export the rendered A4 challan as a PDF file
+// Export the rendered A4 challan as a PDF file (defaults inside the challan's month subfolder)
 ipcMain.handle('save-pdf', async function (event, payload) {
   const settings = readSettings();
-  const defaultPath = settings.saveFolder && fs.existsSync(settings.saveFolder)
-    ? path.join(settings.saveFolder, payload.suggestedName)
-    : payload.suggestedName;
+  let defaultPath = payload.suggestedName;
+  if (settings.saveFolder && fs.existsSync(settings.saveFolder)) {
+    const monthKey = payload.monthKey || getCurrentMonthKey();
+    const monthDir = path.join(settings.saveFolder, getMonthFolderName(monthKey));
+    fs.mkdirSync(monthDir, { recursive: true });
+    defaultPath = path.join(monthDir, payload.suggestedName);
+  }
 
   const result = await dialog.showSaveDialog(mainWindow, {
     title: 'Save Delivery Challan as PDF',
