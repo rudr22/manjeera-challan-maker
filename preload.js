@@ -31,5 +31,17 @@ contextBridge.exposeInMainWorld('desktopAPI', {
   // Export the current challan as an A4 PDF file
   savePDF: function (payload) {
     return ipcRenderer.invoke('save-pdf', payload);
+  },
+
+  // Check if the app was launched by double-clicking a .challan file
+  getPendingOpenFile: function () {
+    return ipcRenderer.invoke('get-pending-open-file');
+  },
+
+  // Listen for .challan files double-clicked while the app is already open
+  onOpenExternalChallan: function (callback) {
+    ipcRenderer.on('open-external-challan', function (event, data) {
+      callback(data);
+    });
   }
 });

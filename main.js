@@ -7,11 +7,51 @@ const fs = require('fs');
 // Keep a reference to the main application window
 let mainWindow = null;
 
-// Month names used to build readable filenames like "Challans December 2026.json"
+// Store a file path if the user launched the app by double-clicking a .challan file in Windows Explorer
+let pendingOpenFilePath = null;
+
+// Month names used to build readable month folders like "January 2027"
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'
 ];
+
+// Find a .challan (or .json) file path passed in command-line arguments
+function extractChallanPathFromArgv(argv) {
+  if (!Array.isArray(argv)) {
+    return null;
+  }
+  for (let i = 1; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg && !arg.startsWith('-') && /\.(challan|json)$/i.test(arg) && fs.existsSync(arg)) {
+      return arg;
+    }
+  }
+  return null;
+}
+
+// Enforce a single app window so double-clicking another .challan file opens it in the existing window
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+if (!gotSingleInstanceLock) {
+  app.quit();
+} else {
+  pendingOpenFilePath = extractChallanPathFromArgv(process.argv);
+  app.on('second-instance', function (event, commandLine) {
+    const filePath = extractChallanPathFromArgv(commandLine);
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) {
+        mainWindow.restore();
+      }
+      mainWindow.focus();
+      if (filePath) {
+        const opened = readSingleChallanFile(filePath);
+        if (opened && !opened.error) {
+          mainWindow.webContents.send('open-external-challan', opened);
+        }
+      }
+    }
+  });
+}
 
 // Path to settings.json in Windows AppData where the chosen save folder is remembered
 function getSettingsPath() {
@@ -40,7 +80,7 @@ function getCurrentMonthKey() {
   return now.toISOString().slice(0, 7);
 }
 
-// Convert YYYY-MM (e.g. "2026-12") into "December 2026" for the subfolder name
+// Convert YYYY-MM (e.g. "2027-01") into "January 2027" for the subfolder name
 function getMonthFolderName(monthKey) {
   const parts = String(monthKey || '').split('-');
   const year = parts[0];
@@ -52,19 +92,9 @@ function getMonthFolderName(monthKey) {
   return monthName + ' ' + year;
 }
 
-// Convert YYYY-MM (e.g. "2026-12") into "Challans December 2026.json"
-function getMonthFileName(monthKey) {
-  return 'Challans ' + getMonthFolderName(monthKey) + '.json';
-}
-
-// Get the full file path for a month's JSON inside its month subfolder (e.g. <folder>/December 2026/Challans December 2026.json)
-function getMonthFilePath(folder, monthKey) {
-  return path.join(folder, getMonthFolderName(monthKey), getMonthFileName(monthKey));
-}
-
-// Extract YYYY-MM from a filename like "Challans December 2026.json" (returns null if not a match)
-function parseMonthKeyFromFileName(fileName) {
-  const match = fileName.match(/^Challans ([A-Za-z]+) (\d{4})\.json$/i);
+// Parse "January 2027" folder name back into "2027-01" (returns null if not a month folder)
+function parseMonthKeyFromFolderName(folderName) {
+  const match = folderName.match(/^([A-Za-z]+) (\d{4})$/);
   if (!match) {
     return null;
   }
@@ -74,109 +104,155 @@ function parseMonthKeyFromFileName(fileName) {
   if (monthIndex === -1) {
     return null;
   }
-  const monthNum = String(monthIndex + 1).padStart(2, '0');
-  return match[2] + '-' + monthNum;
+  return match[2] + '-' + String(monthIndex + 1).padStart(2, '0');
 }
 
-// Strictly read a monthly file; throw an error if the file exists but cannot be parsed
-function readMonthFileStrict(filePath, monthKey) {
-  if (!fs.existsSync(filePath)) {
-    return { exists: false, data: { month: monthKey, challans: [] } };
-  }
-  const raw = fs.readFileSync(filePath, 'utf8');
-  const parsed = JSON.parse(raw);
-  if (!parsed || !Array.isArray(parsed.challans)) {
-    throw new Error('Invalid monthly file format in ' + path.basename(filePath));
-  }
-  return { exists: true, data: parsed };
+// Build a clean filename like "Challan 1.challan"
+function getChallanFileName(dcNo) {
+  return 'Challan ' + String(dcNo || '1').replace(/[^\w-]/g, '-') + '.challan';
 }
 
-// Create a backup copy before modifying an existing monthly file, then write atomically
-function writeMonthFileSafely(folder, monthKey, monthData) {
+// Read and validate a single .challan file
+function readSingleChallanFile(filePath) {
+  try {
+    const raw = fs.readFileSync(filePath, 'utf8');
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.no || !Array.isArray(parsed.items)) {
+      return { error: 'Not a valid challan file: ' + path.basename(filePath) };
+    }
+    return { challan: parsed, filePath: filePath };
+  } catch (error) {
+    return { error: 'Could not read ' + path.basename(filePath) + ': ' + error.message };
+  }
+}
+
+// Write a single challan file safely inside <saveFolder>/<Month Year>/Challan <no>.challan with backup
+function writeSingleChallanSafely(folder, monthKey, challan, previousFilePath) {
   const monthDir = path.join(folder, getMonthFolderName(monthKey));
   fs.mkdirSync(monthDir, { recursive: true });
 
-  const fileName = getMonthFileName(monthKey);
-  const filePath = path.join(monthDir, fileName);
+  const fileName = getChallanFileName(challan.no);
+  const targetPath = path.join(monthDir, fileName);
 
-  // Back up the existing file before overwriting it
-  if (fs.existsSync(filePath)) {
+  // If the target file already exists, verify it is readable and back it up before overwriting
+  if (fs.existsSync(targetPath)) {
+    const check = readSingleChallanFile(targetPath);
+    if (check.error) {
+      return { error: 'Refused to overwrite unreadable file ' + fileName + '.' };
+    }
     const backupDir = path.join(monthDir, 'backups');
     fs.mkdirSync(backupDir, { recursive: true });
-    const backupName = fileName.replace(/\.json$/i, '.backup.json');
-    fs.copyFileSync(filePath, path.join(backupDir, backupName));
+    const backupName = fileName.replace(/\.challan$/i, '.backup.challan');
+    fs.copyFileSync(targetPath, path.join(backupDir, backupName));
   }
 
-  // Write to a temporary file first, then rename so partial writes never corrupt the file
-  const tempPath = filePath + '.tmp';
-  fs.writeFileSync(tempPath, JSON.stringify(monthData, null, 2), 'utf8');
-  fs.renameSync(tempPath, filePath);
-  return getMonthFolderName(monthKey) + '/' + fileName;
+  // Write atomically using a temporary file first
+  const tempPath = targetPath + '.tmp';
+  fs.writeFileSync(tempPath, JSON.stringify(challan, null, 2), 'utf8');
+  fs.renameSync(tempPath, targetPath);
+
+  // If D.C. No. or Date changed and moved the file path, remove the old file after backing it up
+  if (previousFilePath && path.resolve(previousFilePath) !== path.resolve(targetPath) && fs.existsSync(previousFilePath)) {
+    const oldDir = path.dirname(previousFilePath);
+    const oldBackupDir = path.join(oldDir, 'backups');
+    fs.mkdirSync(oldBackupDir, { recursive: true });
+    fs.copyFileSync(previousFilePath, path.join(oldBackupDir, path.basename(previousFilePath).replace(/\.challan$/i, '.backup.challan')));
+    fs.unlinkSync(previousFilePath);
+  }
+
+  return {
+    filePath: targetPath,
+    displayPath: getMonthFolderName(monthKey) + '\\' + fileName
+  };
 }
 
-// Find the existing monthly file path (prefers <folder>/<Month Year>/..., falls back to legacy flat path)
-function resolveExistingMonthFilePath(folder, monthKey) {
-  const nestedPath = getMonthFilePath(folder, monthKey);
-  if (fs.existsSync(nestedPath)) {
-    return nestedPath;
-  }
-  const flatPath = path.join(folder, getMonthFileName(monthKey));
-  if (fs.existsSync(flatPath)) {
-    return flatPath;
-  }
-  return nestedPath;
-}
-
-// Scan all monthly subfolders (and any legacy flat files) to list months, challans, and used D.C. numbers
+// Scan all month subfolders for individual .challan files (and any legacy monthly .json files)
 function scanFolderMetadata(folder) {
   const monthsSet = new Set([getCurrentMonthKey()]);
   const usedNumbers = {};
-  const monthFiles = {};
+  const challansByMonth = {};
+  const filePathById = {};
 
   if (!folder || !fs.existsSync(folder)) {
     return {
       months: Array.from(monthsSet).sort().reverse(),
       usedNumbers: usedNumbers,
-      monthFiles: monthFiles
+      challansByMonth: challansByMonth,
+      filePathById: filePathById
     };
   }
 
-  function inspectFile(filePath, monthKey) {
-    monthsSet.add(monthKey);
-    try {
-      const result = readMonthFileStrict(filePath, monthKey);
-      monthFiles[monthKey] = result.data.challans;
-      result.data.challans.forEach(function (challan) {
-        if (challan && challan.no) {
-          usedNumbers[challan.no] = challan.id;
-        }
-      });
-    } catch (error) {
-      // Leave corrupt files untouched
+  function addChallanToIndex(monthKey, challan, diskPath) {
+    if (!challan || !challan.no) {
+      return;
+    }
+    const id = challan.id || challan.no;
+    challan.id = id;
+    if (diskPath) {
+      challan._filePath = diskPath;
+      filePathById[id] = diskPath;
+    }
+    usedNumbers[challan.no] = id;
+    if (!challansByMonth[monthKey]) {
+      challansByMonth[monthKey] = [];
+    }
+    // Avoid duplicates if both legacy and new exist
+    if (!challansByMonth[monthKey].some(function (c) { return c.id === id; })) {
+      challansByMonth[monthKey].push(challan);
     }
   }
 
   const entries = fs.readdirSync(folder, { withFileTypes: true });
   entries.forEach(function (entry) {
-    if (entry.isDirectory()) {
-      const subDir = path.join(folder, entry.name);
-      const subFiles = fs.readdirSync(subDir);
-      subFiles.forEach(function (subName) {
-        const monthKey = parseMonthKeyFromFileName(subName);
-        if (monthKey) {
-          inspectFile(path.join(subDir, subName), monthKey);
-        }
-      });
-    } else {
-      const monthKey = parseMonthKeyFromFileName(entry.name);
-      if (monthKey && !monthFiles[monthKey]) {
-        inspectFile(path.join(folder, entry.name), monthKey);
-      }
+    if (!entry.isDirectory()) {
+      return;
     }
+    const subDir = path.join(folder, entry.name);
+    const folderMonthKey = parseMonthKeyFromFolderName(entry.name);
+    if (folderMonthKey) {
+      monthsSet.add(folderMonthKey);
+    }
+
+    const subFiles = fs.readdirSync(subDir);
+    subFiles.forEach(function (subName) {
+      const fullPath = path.join(subDir, subName);
+      if (/\.challan$/i.test(subName)) {
+        const res = readSingleChallanFile(fullPath);
+        if (res.challan) {
+          const mKey = (res.challan.date && String(res.challan.date).slice(0, 7)) || folderMonthKey || getCurrentMonthKey();
+          monthsSet.add(mKey);
+          addChallanToIndex(mKey, res.challan, fullPath);
+        }
+      } else if (/^Challans [A-Za-z]+ \d{4}\.json$/i.test(subName)) {
+        try {
+          const parsed = JSON.parse(fs.readFileSync(fullPath, 'utf8'));
+          if (parsed && Array.isArray(parsed.challans)) {
+            parsed.challans.forEach(function (c) {
+              const mKey = (c.date && String(c.date).slice(0, 7)) || folderMonthKey || getCurrentMonthKey();
+              monthsSet.add(mKey);
+              addChallanToIndex(mKey, c, null);
+            });
+          }
+        } catch (e) {
+          // Ignore unreadable files
+        }
+      }
+    });
   });
 
-  const sortedMonths = Array.from(monthsSet).sort().reverse();
-  return { months: sortedMonths, usedNumbers: usedNumbers, monthFiles: monthFiles };
+  // Sort each month's challans by D.C. No.
+  Object.keys(challansByMonth).forEach(function (mKey) {
+    challansByMonth[mKey].sort(function (a, b) {
+      return String(a.no).localeCompare(String(b.no), undefined, { numeric: true });
+    });
+  });
+
+  return {
+    months: Array.from(monthsSet).sort().reverse(),
+    usedNumbers: usedNumbers,
+    challansByMonth: challansByMonth,
+    filePathById: filePathById
+  };
 }
 
 // Create the main desktop window
@@ -219,7 +295,7 @@ function createWindow() {
 // Ask the user to choose a save folder on C:, D:, or any drive and remember it
 async function promptAndSaveFolder() {
   const result = await dialog.showOpenDialog(mainWindow, {
-    title: 'Choose folder to save monthly Delivery Challans',
+    title: 'Choose folder to save Delivery Challans',
     properties: ['openDirectory', 'createDirectory']
   });
 
@@ -236,6 +312,16 @@ async function promptAndSaveFolder() {
 
 // --- Handle requests from index.html (via preload.js) ---
 
+// Return any .challan file that was double-clicked to launch the app
+ipcMain.handle('get-pending-open-file', function () {
+  if (!pendingOpenFilePath) {
+    return null;
+  }
+  const filePath = pendingOpenFilePath;
+  pendingOpenFilePath = null;
+  return readSingleChallanFile(filePath);
+});
+
 // Return the currently remembered default save folder
 ipcMain.handle('get-save-folder', function () {
   const settings = readSettings();
@@ -247,7 +333,7 @@ ipcMain.handle('choose-save-folder', async function () {
   return await promptAndSaveFolder();
 });
 
-// List challans for a given monthKey ("2026-12"), or "ALL" to return challans across all months for year/date-range filtering
+// List challans for a given monthKey ("2027-01"), or "ALL" across all months
 ipcMain.handle('list-month-challans', function (event, monthKey) {
   const settings = readSettings();
   const folder = settings.saveFolder || '';
@@ -266,8 +352,8 @@ ipcMain.handle('list-month-challans', function (event, monthKey) {
   if (targetMonth === 'ALL') {
     let allChallans = [];
     meta.months.forEach(function (mKey) {
-      if (meta.monthFiles[mKey]) {
-        allChallans = allChallans.concat(meta.monthFiles[mKey]);
+      if (meta.challansByMonth[mKey]) {
+        allChallans = allChallans.concat(meta.challansByMonth[mKey]);
       }
     });
     return {
@@ -278,32 +364,19 @@ ipcMain.handle('list-month-challans', function (event, monthKey) {
     };
   }
 
-  const filePath = resolveExistingMonthFilePath(folder, targetMonth);
-  try {
-    const result = readMonthFileStrict(filePath, targetMonth);
-    return {
-      folder: folder,
-      months: meta.months,
-      challans: result.data.challans,
-      usedNumbers: meta.usedNumbers
-    };
-  } catch (error) {
-    return {
-      folder: folder,
-      months: meta.months,
-      challans: [],
-      usedNumbers: meta.usedNumbers,
-      error: 'Could not read ' + getMonthFileName(targetMonth) + ': ' + error.message
-    };
-  }
+  return {
+    folder: folder,
+    months: meta.months,
+    challans: meta.challansByMonth[targetMonth] || [],
+    usedNumbers: meta.usedNumbers
+  };
 });
 
-// Save or update a challan in its date's monthly file (moving months if the date changed)
+// Save or update an individual Challan <no>.challan file inside <saveFolder>/<Month Year>/
 ipcMain.handle('save-challan-monthly', async function (event, payload) {
   const settings = readSettings();
   let folder = settings.saveFolder;
 
-  // Ask for a save folder the first time if none is remembered yet
   if (!folder || !fs.existsSync(folder)) {
     folder = await promptAndSaveFolder();
     if (!folder) {
@@ -311,65 +384,34 @@ ipcMain.handle('save-challan-monthly', async function (event, payload) {
     }
   }
 
-  const challan = payload.challan;
-  const previousMonthKey = payload.previousMonthKey;
+  const challan = { ...payload.challan };
+  delete challan._filePath;
   const newMonthKey = String(challan.date || '').slice(0, 7) || getCurrentMonthKey();
 
-  // Check across ALL monthly files that D.C. No. is not already used by another challan
   const meta = scanFolderMetadata(folder);
   if (meta.usedNumbers[challan.no] && meta.usedNumbers[challan.no] !== challan.id) {
     return { error: 'D.C. No. ' + challan.no + ' is already used.' };
   }
 
-  const newFilePath = resolveExistingMonthFilePath(folder, newMonthKey);
-  let newMonthData;
-  try {
-    newMonthData = readMonthFileStrict(newFilePath, newMonthKey).data;
-  } catch (error) {
-    return { error: 'Refused to overwrite unreadable file ' + getMonthFileName(newMonthKey) + '.' };
+  const previousFilePath = payload.previousFilePath || meta.filePathById[challan.id] || null;
+  const writeResult = writeSingleChallanSafely(folder, newMonthKey, challan, previousFilePath);
+  if (writeResult.error) {
+    return { error: writeResult.error };
   }
 
-  // If the challan's date moved to a different month, remove it from the old month's file first
-  if (previousMonthKey && previousMonthKey !== newMonthKey) {
-    const oldFilePath = resolveExistingMonthFilePath(folder, previousMonthKey);
-    if (fs.existsSync(oldFilePath)) {
-      let oldMonthData;
-      try {
-        oldMonthData = readMonthFileStrict(oldFilePath, previousMonthKey).data;
-      } catch (error) {
-        return { error: 'Refused to overwrite unreadable file ' + getMonthFileName(previousMonthKey) + '.' };
-      }
-      oldMonthData.challans = oldMonthData.challans.filter(function (c) {
-        return c.id !== challan.id;
-      });
-      writeMonthFileSafely(folder, previousMonthKey, oldMonthData);
-    }
-  }
-
-  // Update existing challan in place or add as new
-  const existingIndex = newMonthData.challans.findIndex(function (c) {
-    return c.id === challan.id;
-  });
-  if (existingIndex >= 0) {
-    newMonthData.challans[existingIndex] = challan;
-  } else {
-    newMonthData.challans.push(challan);
-  }
-
-  const savedFileName = writeMonthFileSafely(folder, newMonthKey, newMonthData);
   const updatedMeta = scanFolderMetadata(folder);
-
   return {
     canceled: false,
     folder: folder,
     monthKey: newMonthKey,
-    fileName: savedFileName,
+    filePath: writeResult.filePath,
+    fileName: writeResult.displayPath,
     months: updatedMeta.months,
     usedNumbers: updatedMeta.usedNumbers
   };
 });
 
-// Import one or more old single-challan .json files into their matching monthly files
+// Import one or more old .json or .challan files into <saveFolder>/<Month Year>/Challan <no>.challan
 ipcMain.handle('import-old-challans', async function () {
   const settings = readSettings();
   let folder = settings.saveFolder;
@@ -382,8 +424,8 @@ ipcMain.handle('import-old-challans', async function () {
   }
 
   const result = await dialog.showOpenDialog(mainWindow, {
-    title: 'Select old single-challan .json files to import',
-    filters: [{ name: 'Challan Files', extensions: ['json'] }],
+    title: 'Select old challan files to import',
+    filters: [{ name: 'Challan Files', extensions: ['json', 'challan'] }],
     properties: ['openFile', 'multiSelections']
   });
 
@@ -393,49 +435,34 @@ ipcMain.handle('import-old-challans', async function () {
 
   const meta = scanFolderMetadata(folder);
   const usedNumbers = meta.usedNumbers;
-  const monthCache = {};
   let importedCount = 0;
   let skippedCount = 0;
 
   result.filePaths.forEach(function (filePath, idx) {
-    try {
-      const raw = fs.readFileSync(filePath, 'utf8');
-      const d = JSON.parse(raw);
-      if (!d || !d.no || !Array.isArray(d.items)) {
-        skippedCount++;
-        return;
-      }
-
-      const challanId = d.id || String(Date.now() + idx);
-      if (usedNumbers[d.no] && usedNumbers[d.no] !== challanId) {
-        skippedCount++;
-        return;
-      }
-
-      const monthKey = (d.date && String(d.date).slice(0, 7)) || getCurrentMonthKey();
-      if (!monthCache[monthKey]) {
-        const mPath = resolveExistingMonthFilePath(folder, monthKey);
-        monthCache[monthKey] = readMonthFileStrict(mPath, monthKey).data;
-      }
-
-      const challanObj = { ...d, id: challanId };
-      const list = monthCache[monthKey].challans;
-      const existingIdx = list.findIndex(function (c) { return c.id === challanId; });
-      if (existingIdx >= 0) {
-        list[existingIdx] = challanObj;
-      } else {
-        list.push(challanObj);
-      }
-      usedNumbers[d.no] = challanId;
-      importedCount++;
-    } catch (error) {
+    const res = readSingleChallanFile(filePath);
+    if (res.error) {
       skippedCount++;
+      return;
     }
-  });
 
-  // Save all modified monthly files safely with backups
-  Object.keys(monthCache).forEach(function (monthKey) {
-    writeMonthFileSafely(folder, monthKey, monthCache[monthKey]);
+    const d = res.challan;
+    const challanId = d.id || String(Date.now() + idx);
+    if (usedNumbers[d.no] && usedNumbers[d.no] !== challanId) {
+      skippedCount++;
+      return;
+    }
+
+    const monthKey = (d.date && String(d.date).slice(0, 7)) || getCurrentMonthKey();
+    const challanObj = { ...d, id: challanId };
+    delete challanObj._filePath;
+
+    const writeRes = writeSingleChallanSafely(folder, monthKey, challanObj, meta.filePathById[challanId]);
+    if (writeRes.error) {
+      skippedCount++;
+      return;
+    }
+    usedNumbers[d.no] = challanId;
+    importedCount++;
   });
 
   const updatedMeta = scanFolderMetadata(folder);
@@ -486,6 +513,9 @@ ipcMain.handle('save-pdf', async function (event, payload) {
 
 // Start the app when Electron is ready
 app.whenReady().then(function () {
+  if (!gotSingleInstanceLock) {
+    return;
+  }
   createWindow();
 
   app.on('activate', function () {

@@ -1088,11 +1088,11 @@
       let statusNote = '';
 
       try {
-        // If running inside the Windows desktop app, save into the date's monthly file
+        // If running inside the Windows desktop app, save as <Month Year>/Challan <no>.challan
         if (window.desktopAPI) {
           const result = await window.desktopAPI.saveChallanMonthly({
             challan: { ...data, company: FACTORY },
-            previousMonthKey: loadedMonthKey
+            previousFilePath: desktopFilePath
           });
           if (result.canceled) {
             return;
@@ -1102,6 +1102,7 @@
             return;
           }
           hasDefaultFolder = true;
+          desktopFilePath = result.filePath || desktopFilePath;
           loadedMonthKey = result.monthKey;
           if (result.usedNumbers) {
             writeStorage('used', result.usedNumbers);
@@ -1201,11 +1202,12 @@
         if (window.desktopAPI && hasDefaultFolder) {
           const result = await window.desktopAPI.saveChallanMonthly({
             challan: { ...data, id: challanId, company: FACTORY },
-            previousMonthKey: loadedMonthKey
+            previousFilePath: desktopFilePath
           });
           if (result.canceled || result.error) {
             return;
           }
+          desktopFilePath = result.filePath || desktopFilePath;
           loadedMonthKey = result.monthKey;
           if (result.usedNumbers) {
             writeStorage('used', result.usedNumbers);
@@ -1332,6 +1334,7 @@
           }
           fillFormData(challan);
           currentChallanId = challan.id;
+          desktopFilePath = challan._filePath || null;
           loadedMonthKey = String(challan.date || '').slice(0, 7) || getTodayDate().slice(0, 7);
           hasUnsavedChanges = false;
           armedAction = '';
@@ -1710,8 +1713,34 @@
           showMessage('Save folder set to ' + chosen);
         }
       };
-      refreshMonthList(getTodayDate().slice(0, 7)).then(function () {
-        startNewChallan();
+      // Load a challan opened from Windows File Explorer (double-clicked .challan file)
+      function openFromExternalResult(res) {
+        if (!res || res.error || !res.challan) {
+          if (res && res.error) {
+            showMessage(res.error);
+          }
+          return;
+        }
+        fillFormData(res.challan);
+        currentChallanId = res.challan.id || res.challan.no;
+        desktopFilePath = res.filePath || null;
+        loadedMonthKey = String(res.challan.date || '').slice(0, 7) || getTodayDate().slice(0, 7);
+        hasUnsavedChanges = false;
+        armedAction = '';
+        setFormLocked(true);
+        renderChallanList();
+        showMessage('Opened challan ' + res.challan.no + '. Press Edit to change it.');
+      }
+
+      window.desktopAPI.onOpenExternalChallan(openFromExternalResult);
+
+      refreshMonthList(getTodayDate().slice(0, 7)).then(async function () {
+        const pending = await window.desktopAPI.getPendingOpenFile();
+        if (pending) {
+          openFromExternalResult(pending);
+        } else {
+          startNewChallan();
+        }
       });
     } else {
       getEl('savedSection').style.display = 'none';

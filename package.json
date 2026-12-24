@@ -27,6 +27,15 @@
       ],
       "icon": "logo.ico"
     },
+    "fileAssociations": [
+      {
+        "ext": "challan",
+        "name": "Delivery Challan",
+        "description": "Manjeera Delivery Challan File",
+        "icon": "logo.ico",
+        "role": "Editor"
+      }
+    ],
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
