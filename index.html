@@ -16,20 +16,31 @@
     /* Make padding and borders count inside element widths so layouts stay aligned */
     * { box-sizing: border-box; }
 
-    /* Style the overall page: no outer margin, clean Segoe UI/Arial font, soft slate background, dark text */
+    /* Style the overall page: smooth scrolling, clean Segoe UI/Arial font, calm slate-blue background */
+    html {
+      scroll-behavior: smooth;
+    }
+
     body {
       margin: 0;
       font-family: "Segoe UI", Arial, sans-serif;
       font-size: 15px;
-      background: #f1f4f8;
-      color: #1a2433;
+      line-height: 1.5;
+      background: #f3f6fa;
+      color: #1e293b;
     }
 
     /* Center the main form area and limit its maximum width */
     main {
       max-width: 1020px;
       margin: 0 auto;
-      padding: 20px;
+      padding: 22px;
+    }
+
+    /* Subtle fade-in animation for new material rows and preview */
+    @keyframes fadeInSoft {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     /* Top app title bar with factory logo and name */
@@ -38,11 +49,11 @@
       align-items: center;
       gap: 14px;
       background: #fff;
-      border: 1px solid #d5dde8;
-      border-radius: 10px;
-      padding: 12px 18px;
-      margin-bottom: 14px;
-      box-shadow: 0 2px 8px rgba(15, 35, 65, 0.05);
+      border: 1px solid #e1e7ef;
+      border-radius: 12px;
+      padding: 14px 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 10px rgba(15, 35, 65, 0.04);
     }
 
     /* Size the logo inside the top app header */
@@ -55,34 +66,35 @@
     .appHeader h1 {
       margin: 0;
       font-size: 20px;
-      color: #113a5d;
+      color: #1b5e7a;
     }
 
     /* Subtle subtitle under the app title */
     .appHeader p {
       margin: 2px 0 0 0;
       font-size: 12px;
-      color: #5b6b7f;
+      color: #64748b;
       letter-spacing: 0.4px;
     }
 
-    /* Style each white card section with a light border, shadow, and rounded corners */
+    /* Style each white card section with a soft border, gentle shadow, and rounded corners */
     section {
       background: #fff;
-      border: 1px solid #d5dde8;
-      border-radius: 10px;
-      padding: 18px;
-      margin-bottom: 14px;
-      box-shadow: 0 2px 8px rgba(15, 35, 65, 0.05);
+      border: 1px solid #e1e7ef;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 10px rgba(15, 35, 65, 0.04);
+      transition: box-shadow 0.2s ease;
     }
 
     /* Style section headings with a clean divider */
     h2 {
       font-size: 16px;
-      color: #113a5d;
+      color: #1b5e7a;
       margin: 0 0 14px 0;
       padding-bottom: 8px;
-      border-bottom: 1px solid #edf1f6;
+      border-bottom: 1px solid #eef2f7;
     }
 
     /* Stack form rows inside Challan details with clean vertical spacing */
@@ -121,31 +133,44 @@
       color: #46566b;
     }
 
-    /* Style all text boxes, dropdowns, and date pickers consistently */
+    /* Style all text boxes, dropdowns, and date pickers consistently with visible cursors */
     input, select, textarea {
       width: 100%;
       margin-top: 5px;
       padding: 9px 11px;
-      border: 1px solid #bcc7d6;
-      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
       font: inherit;
       background: #fff;
-      color: #1a2433;
-      transition: border-color 0.15s, box-shadow 0.15s;
+      color: #1e293b;
+      caret-color: #1b5e7a;
+      cursor: text;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+    }
+
+    /* Show pointer cursor on dropdowns and date inputs so cursor never feels lost */
+    select, input[type="date"] {
+      cursor: pointer;
+    }
+
+    /* Subtle hover border on inputs */
+    input:hover:not(:disabled), select:hover:not(:disabled) {
+      border-color: #94a3b8;
     }
 
     /* Highlight the active input box when typing */
     input:focus, select:focus, textarea:focus {
       outline: none;
-      border-color: #146;
-      box-shadow: 0 0 0 3px rgba(17, 68, 102, 0.12);
+      border-color: #1b5e7a;
+      box-shadow: 0 0 0 3px rgba(27, 94, 122, 0.14);
     }
 
     /* Slightly tint disabled inputs when the challan is locked */
     fieldset:disabled input,
     fieldset:disabled select {
-      background: #f5f7fa;
-      color: #556;
+      background: #f8fafc;
+      color: #64748b;
+      cursor: not-allowed;
     }
 
     /* Make tables fill their container and share clean single borders */
@@ -199,57 +224,81 @@
       color: #113a5d;
     }
 
-    /* Make the Remove row button clear and easy to click */
+    /* Smoothly animate newly added material rows */
+    #items tbody tr {
+      animation: fadeInSoft 0.18s ease-out;
+    }
+
+    /* Make the Remove row button soft until hovered */
     button.removeBtn {
       padding: 8px 12px;
       font-size: 13px;
-      color: #a11;
-      border-color: #d99;
-      background: #fff8f8;
+      color: #b42318;
+      border-color: #f0c2be;
+      background: #fff9f9;
       white-space: nowrap;
     }
 
-    /* Style all buttons with clear borders, padding, and pointer cursor */
+    button.removeBtn:hover:not(:disabled) {
+      background: #feeceb;
+      border-color: #e09892;
+    }
+
+    /* Style all buttons with smooth hover/press transitions */
     button {
       padding: 10px 16px;
-      border: 1px solid #246;
-      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
       background: #fff;
-      color: #135;
+      color: #1b5e7a;
       cursor: pointer;
       font: inherit;
       font-weight: 600;
+      transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.08s ease, box-shadow 0.18s ease;
     }
 
     /* Subtle hover highlight for buttons */
     button:hover:not(:disabled) {
-      background: #f0f5fa;
+      background: #f1f6fa;
+      border-color: #9bb8c9;
     }
 
-    /* Highlight primary action buttons (Save and Print) in dark blue */
+    /* Gentle tactile press effect */
+    button:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    /* Highlight primary action buttons (Save and Print) in soothing deep teal-navy */
     button.main {
-      background: #146;
+      background: #1b5e7a;
+      border-color: #1b5e7a;
       color: #fff;
     }
 
     /* Hover color for primary buttons */
     button.main:hover:not(:disabled) {
-      background: #1a547d;
+      background: #164c63;
+      border-color: #164c63;
     }
 
     /* Dim disabled buttons so the user knows they cannot be clicked right now */
     button:disabled {
-      opacity: 0.5;
+      opacity: 0.45;
       cursor: not-allowed;
     }
 
-    /* Stick the status message bar to the bottom of the screen in light yellow */
+    /* Stick the status message bar to the bottom of the screen in a gentle warm cream */
     #msg {
       position: sticky;
-      bottom: 0;
-      background: #fff3c4;
-      padding: 10px;
+      bottom: 12px;
+      background: #fdf8e6;
+      border: 1px solid #f0dfa8;
+      border-radius: 8px;
+      color: #5c4813;
+      padding: 10px 14px;
       margin: 0;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      transition: opacity 0.25s ease;
     }
 
     /* Hide the status message bar completely when there is no message */
@@ -350,14 +399,19 @@
 
     #challanListTable tbody tr {
       cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    #challanListTable tbody tr:nth-child(even) {
+      background: #fafcfe;
     }
 
     #challanListTable tbody tr:hover {
-      background: #eef4fb;
+      background: #edf4fa;
     }
 
     #challanListTable tbody tr.active {
-      background: #dceaf7;
+      background: #dcebf5;
       font-weight: 600;
     }
 
@@ -380,6 +434,7 @@
       max-width: 794px;
       margin: auto;
       padding: 8px;
+      animation: fadeInSoft 0.2s ease-out;
     }
 
     /* Style the challan sheet inside the on-screen preview */
@@ -853,9 +908,18 @@
       return now.toISOString().slice(0, 10);
     }
 
-    // Show a helpful status message in the yellow bottom bar
-    function showMessage(text) {
+    // Timer to gently clear routine status messages
+    let messageTimer = null;
+
+    // Show a helpful status message in the bottom bar (auto-clears routine notes after 4s)
+    function showMessage(text, keepVisible) {
+      clearTimeout(messageTimer);
       getEl('msg').textContent = text;
+      if (text && !keepVisible && !text.includes('Unsaved') && !text.includes('already used') && !text.includes('Fill ')) {
+        messageTimer = setTimeout(function () {
+          getEl('msg').textContent = '';
+        }, 4000);
+      }
     }
 
     // Lock or unlock the form inputs, Save button, and Edit button
