@@ -521,7 +521,7 @@ ipcMain.handle('save-pdf', async function (event, payload) {
   };
 });
 
-// Delete a single challan file after native Windows confirmation (keeping a backup copy first)
+// Delete a single challan file after native Windows confirmation (no backup created)
 ipcMain.handle('delete-challan', async function (event, payload) {
   const filePath = payload && payload.filePath;
   if (!filePath || !fs.existsSync(filePath)) {
@@ -535,18 +535,13 @@ ipcMain.handle('delete-challan', async function (event, payload) {
     cancelId: 0,
     title: 'Delete Challan',
     message: 'Delete Challan ' + (payload.no || '') + '?',
-    detail: 'A backup copy will be kept in the backups folder.'
+    detail: 'This will permanently delete the challan file.'
   });
 
   if (choice !== 1) {
     return { canceled: true };
   }
 
-  const dir = path.dirname(filePath);
-  const backupDir = path.join(dir, 'backups');
-  fs.mkdirSync(backupDir, { recursive: true });
-  const backupName = path.basename(filePath).replace(/\.challan$/i, '.deleted.backup.challan');
-  fs.copyFileSync(filePath, path.join(backupDir, backupName));
   fs.unlinkSync(filePath);
 
   const settings = readSettings();
