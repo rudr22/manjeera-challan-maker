@@ -1170,23 +1170,17 @@
         phone: escapeHtml(FACTORY.phone)
       };
 
-      // Format unit totals as a comma-separated string
+      // Format total across all material items
       const totalQtyText = formatUnitTotals(data.items);
 
-      // Calculate total value in Rupees
-      const totalValue = data.items.reduce(function (sum, item) {
-        return sum + Number(item.value || 0);
-      }, 0);
-
-      // Fixed column widths for the printed A4 table
+      // Fixed column widths for the printed A4 table (5 columns matching the reference layout)
       const colgroupHtml =
         '<colgroup>' +
-        '<col style="width:7%">' +
-        '<col style="width:33%">' +
-        '<col style="width:12%">' +
-        '<col style="width:17%">' +
+        '<col style="width:8%">' +
+        '<col style="width:38%">' +
         '<col style="width:13%">' +
-        '<col style="width:18%">' +
+        '<col style="width:20%">' +
+        '<col style="width:21%">' +
         '</colgroup>';
 
       // Build HTML rows for each material item
@@ -1201,7 +1195,6 @@
             '<td>' + escapeHtml(item.desc) + '</td>' +
             '<td>' + escapeHtml(item.hsn) + '</td>' +
             '<td>' + bagBreakdown + escapeHtml(item.qty) + '</td>' +
-            '<td>' + escapeHtml(item.value || '') + '</td>' +
             '<td>' + escapeHtml(item.rem) + '</td>' +
             '</tr>'
           );
@@ -1248,9 +1241,9 @@
           '</div>' +
           '<table>' +
             colgroupHtml +
-            '<tr><th>S.No.</th><th>Description</th><th>HSN</th><th>Quantity</th><th>Value &#8377;</th><th>Remarks</th></tr>' +
+            '<tr><th>S.No.</th><th>Description</th><th>HSN</th><th>Quantity</th><th>Remarks</th></tr>' +
             itemRowsHtml +
-            '<tr><th></th><th>Total</th><th></th><th>' + totalQtyText + '</th><th>' + (totalValue ? totalValue.toLocaleString('en-IN') : '') + '</th><th></th></tr>' +
+            '<tr><th></th><th>Total</th><th></th><th>' + totalQtyText + '</th><th></th></tr>' +
           '</table>' +
           '<div class="fill pad"><p><b>' + escapeHtml(data.purpose) + '</b></p></div>' +
           '<div class="sign">' +
