@@ -4,7 +4,7 @@
 <html lang="en">
 <!-- Start the head section (page settings and styles) -->
 <head>
-  <!-- Set character encoding to UTF-8 so symbols like â‚¹ and Ã— display properly -->
+  <!-- Set character encoding to UTF-8 so symbols display properly -->
   <meta charset="utf-8">
   <!-- Make the page fit nicely on different screen widths -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -468,7 +468,7 @@
     #printArea .topBar {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
       font-size: 12px;
     }
 
@@ -1666,7 +1666,7 @@
             '<div class="topBar">' +
               '<span class="topSpacer"></span>' +
               '<b class="topTitle">DELIVERY CHALLAN</b>' +
-              '<span class="topPhone">' + (company.phone ? 'Phone: ' + company.phone : '') + '</span>' +
+              '<span class="topPhone">' + (company.phone ? 'Phone: ' + company.phone.replace(/,\s*/g, '<br>') : '') + '</span>' +
             '</div>' +
             '<div class="brandRow">' +
               '<img class="brandLogo" src="' + FACTORY.logo + '" alt="' + company.name + ' logo">' +
