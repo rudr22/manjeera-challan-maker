@@ -129,7 +129,7 @@ function readSingleChallanFile(filePath) {
   }
 }
 
-// Write a single challan file safely inside <saveFolder>/<Month Year>/Challan <no>.challan with backup
+// Write a single challan file safely inside <saveFolder>/<Month Year>/Challan <no>.challan
 function writeSingleChallanSafely(folder, monthKey, challan, previousFilePath) {
   const monthDir = path.join(folder, getMonthFolderName(monthKey));
   fs.mkdirSync(monthDir, { recursive: true });
@@ -137,16 +137,12 @@ function writeSingleChallanSafely(folder, monthKey, challan, previousFilePath) {
   const fileName = getChallanFileName(challan.no);
   const targetPath = path.join(monthDir, fileName);
 
-  // If the target file already exists, verify it is readable and back it up before overwriting
+  // If the target file already exists, verify it is readable before overwriting
   if (fs.existsSync(targetPath)) {
     const check = readSingleChallanFile(targetPath);
     if (check.error) {
       return { error: 'Refused to overwrite unreadable file ' + fileName + '.' };
     }
-    const backupDir = path.join(monthDir, 'backups');
-    fs.mkdirSync(backupDir, { recursive: true });
-    const backupName = fileName.replace(/\.challan$/i, '.backup.challan');
-    fs.copyFileSync(targetPath, path.join(backupDir, backupName));
   }
 
   // Write atomically using a temporary file first
@@ -154,12 +150,8 @@ function writeSingleChallanSafely(folder, monthKey, challan, previousFilePath) {
   fs.writeFileSync(tempPath, JSON.stringify(challan, null, 2), 'utf8');
   fs.renameSync(tempPath, targetPath);
 
-  // If D.C. No. or Date changed and moved the file path, remove the old file after backing it up
+  // If D.C. No. or Date changed and moved the file path, remove the old file
   if (previousFilePath && path.resolve(previousFilePath) !== path.resolve(targetPath) && fs.existsSync(previousFilePath)) {
-    const oldDir = path.dirname(previousFilePath);
-    const oldBackupDir = path.join(oldDir, 'backups');
-    fs.mkdirSync(oldBackupDir, { recursive: true });
-    fs.copyFileSync(previousFilePath, path.join(oldBackupDir, path.basename(previousFilePath).replace(/\.challan$/i, '.backup.challan')));
     fs.unlinkSync(previousFilePath);
   }
 
