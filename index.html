@@ -677,6 +677,7 @@
           <input id="searchBox" type="search" placeholder="Type D.C. No., company name, GSTIN, or vehicle...">
         </label>
         <button type="button" id="clearFiltersBtn">Clear filters</button>
+        <button type="button" id="exportCsvBtn">Export CSV</button>
         <button type="button" id="importBtn">Import old files</button>
       </div>
       <div class="challanListWrap">
@@ -688,6 +689,7 @@
               <th>Company (M/s.)</th>
               <th>GSTIN</th>
               <th>Vehicle No.</th>
+              <th></th>
             </tr>
           </thead>
           <tbody id="challanListBody"></tbody>
@@ -711,7 +713,7 @@
           </div>
           <!-- Row 2: To (M/s.), Their address, and Their GSTIN -->
           <div class="row3">
-            <label>To (M/s.)<input id="to"></label>
+            <label>To (M/s.)<input id="to" list="receiverList" autocomplete="off"><datalist id="receiverList"></datalist></label>
             <label>Their address<input id="toaddr"></label>
             <label>Their GSTIN<input id="togst"></label>
           </div>
@@ -1130,6 +1132,54 @@
       setFormLocked(false);
     }
 
+    // Save or update a receiver in the saved receiver directory (localStorage)
+    function rememberReceiver(name, address, gstin) {
+      const cleanName = String(name || '').trim();
+      if (!cleanName) {
+        return;
+      }
+      const directory = readStorage('receivers', {});
+      directory[cleanName.toLowerCase()] = {
+        name: cleanName,
+        address: String(address || '').trim(),
+        gstin: String(gstin || '').trim()
+      };
+      writeStorage('receivers', directory);
+      refreshReceiverDatalist();
+    }
+
+    // Populate the <datalist> dropdown with all remembered company names
+    function refreshReceiverDatalist() {
+      const directory = readStorage('receivers', {});
+      const list = getEl('receiverList');
+      list.innerHTML = '';
+      Object.values(directory)
+        .sort(function (a, b) { return a.name.localeCompare(b.name); })
+        .forEach(function (entry) {
+          const opt = document.createElement('option');
+          opt.value = entry.name;
+          list.appendChild(opt);
+        });
+    }
+
+    // Auto-fill Their address and Their GSTIN when a remembered company is picked in To (M/s.)
+    function tryAutoFillReceiver() {
+      const nameVal = getEl('to').value.trim().toLowerCase();
+      if (!nameVal) {
+        return;
+      }
+      const directory = readStorage('receivers', {});
+      const match = directory[nameVal];
+      if (match) {
+        if (match.address) {
+          getEl('toaddr').value = match.address;
+        }
+        if (match.gstin) {
+          getEl('togst').value = match.gstin;
+        }
+      }
+    }
+
     // Validate required fields before saving, previewing, or printing
     function validateChallan() {
       const data = readFormData();
@@ -1192,6 +1242,7 @@
           hasUnsavedChanges = false;
           armedAction = '';
           localStorage.removeItem('draft');
+          rememberReceiver(data.to, data.toaddr, data.togst);
           setFormLocked(true);
           showMessage(statusNote);
           await refreshMonthList(result.monthKey);
@@ -1247,6 +1298,7 @@
       hasUnsavedChanges = false;
       armedAction = '';
       localStorage.removeItem('draft');
+      rememberReceiver(data.to, data.toaddr, data.togst);
       setFormLocked(true);
       showMessage(statusNote);
     }
@@ -1352,17 +1404,15 @@
       return (monthNames[idx] || parts[1]) + ' ' + parts[0];
     }
 
-    // Render the filtered list of challans (by year, month, date range, and search text)
-    function renderChallanList() {
-      const tbody = getEl('challanListBody');
+    // Return the currently filtered challans based on Year, Month, From/To dates, and Search box
+    function getFilteredChallans() {
       const selectedYear = getEl('yearSelect').value;
       const selectedMonth = getEl('monthSelect').value;
       const fromDate = getEl('fromDate').value;
       const toDate = getEl('toDate').value;
       const query = getEl('searchBox').value.trim().toLowerCase();
-      tbody.innerHTML = '';
 
-      const filtered = currentMonthChallans.filter(function (c) {
+      return currentMonthChallans.filter(function (c) {
         const cDate = String(c.date || '');
         if (selectedYear !== 'ALL' && !cDate.startsWith(selectedYear + '-')) {
           return false;
@@ -1386,10 +1436,18 @@
           String(c.vehicle || '').toLowerCase().includes(query)
         );
       });
+    }
+
+    // Render the filtered list of challans (by year, month, date range, and search text)
+    function renderChallanList() {
+      const tbody = getEl('challanListBody');
+      tbody.innerHTML = '';
+
+      const filtered = getFilteredChallans();
 
       if (filtered.length === 0) {
         const emptyRow = document.createElement('tr');
-        emptyRow.innerHTML = '<td colspan="5" class="emptyList">' +
+        emptyRow.innerHTML = '<td colspan="6" class="emptyList">' +
           (hasDefaultFolder ? 'No challans match your filters.' : 'Choose a save folder (or save your first challan) to see monthly challans here.') +
           '</td>';
         tbody.appendChild(emptyRow);
@@ -1406,7 +1464,35 @@
           '<td>' + formatDateDMY(challan.date) + '</td>' +
           '<td>' + escapeHtml(challan.to) + '</td>' +
           '<td>' + escapeHtml(challan.togst || '') + '</td>' +
-          '<td>' + escapeHtml(challan.vehicle || '') + '</td>';
+          '<td>' + escapeHtml(challan.vehicle || '') + '</td>' +
+          '<td><button type="button" class="removeBtn" title="Delete challan">Delete</button></td>';
+
+        tr.querySelector('.removeBtn').onclick = async function (event) {
+          event.stopPropagation();
+          if (!window.desktopAPI || !window.desktopAPI.deleteChallan || !challan._filePath) {
+            showMessage('Only saved .challan files on disk can be deleted here.');
+            return;
+          }
+          const res = await window.desktopAPI.deleteChallan({
+            filePath: challan._filePath,
+            no: challan.no
+          });
+          if (res.canceled) {
+            return;
+          }
+          if (res.error) {
+            showMessage(res.error);
+            return;
+          }
+          if (res.usedNumbersByMonth) {
+            writeStorage('usedByMonth', res.usedNumbersByMonth);
+          }
+          if (currentChallanId === challan.id) {
+            startNewChallan();
+          }
+          await refreshMonthList(getEl('monthSelect').value);
+          showMessage('Deleted challan ' + challan.no + '.');
+        };
 
         tr.onclick = function () {
           if (!confirmDiscardIfDirty('Open')) {
@@ -1480,6 +1566,12 @@
       monthDropdown.value = desiredMonth;
 
       currentMonthChallans = res.challans || [];
+      // Learn receivers from saved challans so auto-complete stays populated
+      currentMonthChallans.forEach(function (c) {
+        if (c && c.to) {
+          rememberReceiver(c.to, c.toaddr, c.togst);
+        }
+      });
       renderChallanList();
 
       if (res.error) {
@@ -1763,6 +1855,67 @@
       getEl('toDate').value = '';
       refreshMonthList(getTodayDate().slice(0, 7));
     };
+
+    // Auto-fill receiver address & GSTIN when a saved company is selected or typed
+    getEl('to').addEventListener('change', tryAutoFillReceiver);
+    getEl('to').addEventListener('input', tryAutoFillReceiver);
+
+    // Export the currently filtered challans to a CSV file for Excel
+    getEl('exportCsvBtn').onclick = async function () {
+      const list = getFilteredChallans();
+      if (list.length === 0) {
+        showMessage('No challans to export for the current filter.');
+        return;
+      }
+
+      function csvCell(val) {
+        return '"' + String(val ?? '').replace(/"/g, '""') + '"';
+      }
+
+      const headers = ['D.C. No.', 'Date', 'Company (M/s.)', 'Address', 'GSTIN', 'P.O. No.', 'P.O. Date', 'Vehicle No.', 'Purpose', 'Total Qty', 'Items'];
+      const rows = list.map(function (c) {
+        const total = formatUnitTotals(c.items || []);
+        const itemsSummary = (c.items || []).map(function (it) {
+          return (it.desc || '') + (it.qty ? ' (' + it.qty + ')' : '');
+        }).join('; ');
+        return [
+          csvCell(c.no),
+          csvCell(formatDateDMY(c.date)),
+          csvCell(c.to),
+          csvCell(c.toaddr),
+          csvCell(c.togst),
+          csvCell(c.po),
+          csvCell(formatDateDMY(c.podate)),
+          csvCell(c.vehicle),
+          csvCell(c.purpose),
+          csvCell(total),
+          csvCell(itemsSummary)
+        ].join(',');
+      });
+
+      const csvContent = [headers.map(csvCell).join(',')].concat(rows).join('\r\n');
+      const monthLabel = getEl('monthSelect').value === 'ALL'
+        ? (getEl('yearSelect').value === 'ALL' ? 'All' : getEl('yearSelect').value)
+        : formatMonthLabel(getEl('monthSelect').value);
+      const suggestedName = 'Challans ' + monthLabel + '.csv';
+
+      if (window.desktopAPI && window.desktopAPI.exportCSV) {
+        const res = await window.desktopAPI.exportCSV({ suggestedName: suggestedName, content: csvContent });
+        if (!res.canceled) {
+          showMessage('Exported CSV to ' + res.filePath);
+        }
+        return;
+      }
+
+      const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = suggestedName;
+      link.click();
+      showMessage('Downloaded ' + suggestedName);
+    };
+
+    refreshReceiverDatalist();
 
     // Import old single-challan .json files into the monthly files
     getEl('importBtn').onclick = async function () {

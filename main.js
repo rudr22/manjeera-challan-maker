@@ -521,6 +521,69 @@ ipcMain.handle('save-pdf', async function (event, payload) {
   };
 });
 
+// Delete a single challan file after native Windows confirmation (keeping a backup copy first)
+ipcMain.handle('delete-challan', async function (event, payload) {
+  const filePath = payload && payload.filePath;
+  if (!filePath || !fs.existsSync(filePath)) {
+    return { canceled: true, error: 'Challan file not found on disk.' };
+  }
+
+  const choice = dialog.showMessageBoxSync(mainWindow, {
+    type: 'warning',
+    buttons: ['Cancel', 'Delete'],
+    defaultId: 0,
+    cancelId: 0,
+    title: 'Delete Challan',
+    message: 'Delete Challan ' + (payload.no || '') + '?',
+    detail: 'A backup copy will be kept in the backups folder.'
+  });
+
+  if (choice !== 1) {
+    return { canceled: true };
+  }
+
+  const dir = path.dirname(filePath);
+  const backupDir = path.join(dir, 'backups');
+  fs.mkdirSync(backupDir, { recursive: true });
+  const backupName = path.basename(filePath).replace(/\.challan$/i, '.deleted.backup.challan');
+  fs.copyFileSync(filePath, path.join(backupDir, backupName));
+  fs.unlinkSync(filePath);
+
+  const settings = readSettings();
+  const updatedMeta = scanFolderMetadata(settings.saveFolder || '');
+  return {
+    canceled: false,
+    months: updatedMeta.months,
+    usedNumbersByMonth: updatedMeta.usedNumbersByMonth
+  };
+});
+
+// Export the filtered challan list to a CSV file for Excel
+ipcMain.handle('export-csv', async function (event, payload) {
+  const settings = readSettings();
+  const defaultPath = settings.saveFolder && fs.existsSync(settings.saveFolder)
+    ? path.join(settings.saveFolder, payload.suggestedName)
+    : payload.suggestedName;
+
+  const result = await dialog.showSaveDialog(mainWindow, {
+    title: 'Export Challans to CSV (Excel)',
+    defaultPath: defaultPath,
+    filters: [{ name: 'CSV Files', extensions: ['csv'] }]
+  });
+
+  if (result.canceled || !result.filePath) {
+    return { canceled: true };
+  }
+
+  // Write UTF-8 with BOM so Excel opens special characters cleanly
+  fs.writeFileSync(result.filePath, '\uFEFF' + payload.content, 'utf8');
+  return {
+    canceled: false,
+    filePath: result.filePath,
+    fileName: path.basename(result.filePath)
+  };
+});
+
 // Start the app when Electron is ready
 app.whenReady().then(function () {
   if (!gotSingleInstanceLock) {
