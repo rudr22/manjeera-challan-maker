@@ -172,14 +172,14 @@ function writeSingleChallanSafely(folder, monthKey, challan, previousFilePath) {
 // Scan all month subfolders for individual .challan files (and any legacy monthly .json files)
 function scanFolderMetadata(folder) {
   const monthsSet = new Set([getCurrentMonthKey()]);
-  const usedNumbers = {};
+  const usedNumbersByMonth = {};
   const challansByMonth = {};
   const filePathById = {};
 
   if (!folder || !fs.existsSync(folder)) {
     return {
       months: Array.from(monthsSet).sort().reverse(),
-      usedNumbers: usedNumbers,
+      usedNumbersByMonth: usedNumbersByMonth,
       challansByMonth: challansByMonth,
       filePathById: filePathById
     };
@@ -195,7 +195,10 @@ function scanFolderMetadata(folder) {
       challan._filePath = diskPath;
       filePathById[id] = diskPath;
     }
-    usedNumbers[challan.no] = id;
+    if (!usedNumbersByMonth[monthKey]) {
+      usedNumbersByMonth[monthKey] = {};
+    }
+    usedNumbersByMonth[monthKey][challan.no] = id;
     if (!challansByMonth[monthKey]) {
       challansByMonth[monthKey] = [];
     }
@@ -252,7 +255,7 @@ function scanFolderMetadata(folder) {
 
   return {
     months: Array.from(monthsSet).sort().reverse(),
-    usedNumbers: usedNumbers,
+    usedNumbersByMonth: usedNumbersByMonth,
     challansByMonth: challansByMonth,
     filePathById: filePathById
   };
@@ -348,7 +351,7 @@ ipcMain.handle('list-month-challans', function (event, monthKey) {
       folder: folder,
       months: meta.months,
       challans: [],
-      usedNumbers: meta.usedNumbers
+      usedNumbersByMonth: meta.usedNumbersByMonth
     };
   }
 
@@ -363,7 +366,7 @@ ipcMain.handle('list-month-challans', function (event, monthKey) {
       folder: folder,
       months: meta.months,
       challans: allChallans,
-      usedNumbers: meta.usedNumbers
+      usedNumbersByMonth: meta.usedNumbersByMonth
     };
   }
 
@@ -371,7 +374,7 @@ ipcMain.handle('list-month-challans', function (event, monthKey) {
     folder: folder,
     months: meta.months,
     challans: meta.challansByMonth[targetMonth] || [],
-    usedNumbers: meta.usedNumbers
+    usedNumbersByMonth: meta.usedNumbersByMonth
   };
 });
 
@@ -392,8 +395,9 @@ ipcMain.handle('save-challan-monthly', async function (event, payload) {
   const newMonthKey = String(challan.date || '').slice(0, 7) || getCurrentMonthKey();
 
   const meta = scanFolderMetadata(folder);
-  if (meta.usedNumbers[challan.no] && meta.usedNumbers[challan.no] !== challan.id) {
-    return { error: 'D.C. No. ' + challan.no + ' is already used.' };
+  const monthUsed = meta.usedNumbersByMonth[newMonthKey] || {};
+  if (monthUsed[challan.no] && monthUsed[challan.no] !== challan.id) {
+    return { error: 'D.C. No. ' + challan.no + ' is already used in ' + getMonthFolderName(newMonthKey) + '.' };
   }
 
   const previousFilePath = payload.previousFilePath || meta.filePathById[challan.id] || null;
@@ -410,7 +414,7 @@ ipcMain.handle('save-challan-monthly', async function (event, payload) {
     filePath: writeResult.filePath,
     fileName: writeResult.displayPath,
     months: updatedMeta.months,
-    usedNumbers: updatedMeta.usedNumbers
+    usedNumbersByMonth: updatedMeta.usedNumbersByMonth
   };
 });
 
@@ -437,7 +441,7 @@ ipcMain.handle('import-old-challans', async function () {
   }
 
   const meta = scanFolderMetadata(folder);
-  const usedNumbers = meta.usedNumbers;
+  const usedNumbersByMonth = meta.usedNumbersByMonth;
   let importedCount = 0;
   let skippedCount = 0;
 
@@ -450,12 +454,15 @@ ipcMain.handle('import-old-challans', async function () {
 
     const d = res.challan;
     const challanId = d.id || String(Date.now() + idx);
-    if (usedNumbers[d.no] && usedNumbers[d.no] !== challanId) {
+    const monthKey = (d.date && String(d.date).slice(0, 7)) || getCurrentMonthKey();
+    if (!usedNumbersByMonth[monthKey]) {
+      usedNumbersByMonth[monthKey] = {};
+    }
+    if (usedNumbersByMonth[monthKey][d.no] && usedNumbersByMonth[monthKey][d.no] !== challanId) {
       skippedCount++;
       return;
     }
 
-    const monthKey = (d.date && String(d.date).slice(0, 7)) || getCurrentMonthKey();
     const challanObj = { ...d, id: challanId };
     delete challanObj._filePath;
 
@@ -464,7 +471,7 @@ ipcMain.handle('import-old-challans', async function () {
       skippedCount++;
       return;
     }
-    usedNumbers[d.no] = challanId;
+    usedNumbersByMonth[monthKey][d.no] = challanId;
     importedCount++;
   });
 
@@ -475,7 +482,7 @@ ipcMain.handle('import-old-challans', async function () {
     importedCount: importedCount,
     skippedCount: skippedCount,
     months: updatedMeta.months,
-    usedNumbers: updatedMeta.usedNumbers
+    usedNumbersByMonth: updatedMeta.usedNumbersByMonth
   };
 });
 

@@ -847,6 +847,9 @@
     // Track whether a default save folder has been chosen in desktop mode
     let hasDefaultFolder = false;
 
+    // Track whether D.C. No. was auto-filled (so changing Date on a new challan updates D.C. No. for that month)
+    let dcNoAutoFilled = true;
+
     // Timer used to wait briefly after typing stops before auto-saving
     let autoSaveTimer = null;
 
@@ -1085,23 +1088,14 @@
       return false;
     }
 
-    // Reset the form for a brand-new challan with the next available D.C. No. and today's date
-    function startNewChallan() {
-      fileHandle = null;
-      desktopFilePath = null;
-      loadedMonthKey = null;
-      currentChallanId = null;
-      hasUnsavedChanges = false;
-      armedAction = '';
-      renderChallanList();
-
-      // Find the highest trailing number across used D.C. numbers (supports "241" or "MP-241")
-      const usedNumbers = readStorage('used', {});
+    // Find the next D.C. No. for a specific month ("YYYY-MM"), starting at 1 for each new month
+    function getNextDcNoForMonth(monthKey) {
+      const usedByMonth = readStorage('usedByMonth', {});
+      const monthUsed = usedByMonth[monthKey] || {};
       let bestNumber = 0;
       let nextNo = '1';
 
-      Object.keys(usedNumbers).forEach(function (numStr) {
-        // Match optional prefix + trailing digits at the end of the D.C. No.
+      Object.keys(monthUsed).forEach(function (numStr) {
         const match = numStr.match(/^(.*?)(\d+)$/);
         if (match) {
           const prefix = match[1];
@@ -1115,7 +1109,24 @@
         }
       });
 
-      fillFormData({ no: nextNo, date: getTodayDate() });
+      return nextNo;
+    }
+
+    // Reset the form for a brand-new challan with the next available D.C. No. for today's month
+    function startNewChallan() {
+      fileHandle = null;
+      desktopFilePath = null;
+      loadedMonthKey = null;
+      currentChallanId = null;
+      hasUnsavedChanges = false;
+      armedAction = '';
+      dcNoAutoFilled = true;
+      renderChallanList();
+
+      const todayStr = getTodayDate();
+      const nextNo = getNextDcNoForMonth(todayStr.slice(0, 7));
+
+      fillFormData({ no: nextNo, date: todayStr });
       setFormLocked(false);
     }
 
@@ -1139,10 +1150,12 @@
       // Reuse existing challan ID or create a new timestamp ID
       data.id = currentChallanId || Date.now().toString();
 
-      // Check for duplicate D.C. No. across previously saved challans
-      const usedNumbers = readStorage('used', {});
-      if (usedNumbers[data.no] && usedNumbers[data.no] !== data.id) {
-        showMessage('D.C. No. ' + data.no + ' is already used.');
+      // Check for duplicate D.C. No. within the same month
+      const saveMonthKey = data.date.slice(0, 7);
+      const usedByMonth = readStorage('usedByMonth', {});
+      const monthUsed = usedByMonth[saveMonthKey] || {};
+      if (monthUsed[data.no] && monthUsed[data.no] !== data.id) {
+        showMessage('D.C. No. ' + data.no + ' is already used in ' + formatMonthLabel(saveMonthKey) + '.');
         return;
       }
 
@@ -1168,8 +1181,8 @@
           hasDefaultFolder = true;
           desktopFilePath = result.filePath || desktopFilePath;
           loadedMonthKey = result.monthKey;
-          if (result.usedNumbers) {
-            writeStorage('used', result.usedNumbers);
+          if (result.usedNumbersByMonth) {
+            writeStorage('usedByMonth', result.usedNumbersByMonth);
           }
           if (result.folder) {
             getEl('folderText').textContent = 'Save folder: ' + result.folder;
@@ -1219,14 +1232,15 @@
         statusNote = 'This window cannot choose a folder, so a download of ' + suggestedFileName + ' was started. Open the app in Chrome or Edge to choose a folder.';
       }
 
-      // Update the record of used D.C. numbers (remove old number if this challan was renamed)
-      for (const oldNo in usedNumbers) {
-        if (usedNumbers[oldNo] === data.id) {
-          delete usedNumbers[oldNo];
+      // Update the record of used D.C. numbers for this month (browser mode)
+      for (const oldNo in monthUsed) {
+        if (monthUsed[oldNo] === data.id) {
+          delete monthUsed[oldNo];
         }
       }
-      usedNumbers[data.no] = data.id;
-      writeStorage('used', usedNumbers);
+      monthUsed[data.no] = data.id;
+      usedByMonth[saveMonthKey] = monthUsed;
+      writeStorage('usedByMonth', usedByMonth);
 
       // Mark as saved and lock the form
       currentChallanId = data.id;
@@ -1254,8 +1268,10 @@
       }
 
       const challanId = currentChallanId || Date.now().toString();
-      const usedNumbers = readStorage('used', {});
-      if (usedNumbers[data.no] && usedNumbers[data.no] !== challanId) {
+      const autoMonthKey = data.date.slice(0, 7);
+      const usedByMonth = readStorage('usedByMonth', {});
+      const monthUsed = usedByMonth[autoMonthKey] || {};
+      if (monthUsed[data.no] && monthUsed[data.no] !== challanId) {
         return;
       }
 
@@ -1273,8 +1289,8 @@
           }
           desktopFilePath = result.filePath || desktopFilePath;
           loadedMonthKey = result.monthKey;
-          if (result.usedNumbers) {
-            writeStorage('used', result.usedNumbers);
+          if (result.usedNumbersByMonth) {
+            writeStorage('usedByMonth', result.usedNumbersByMonth);
           }
           if (result.folder) {
             getEl('folderText').textContent = 'Save folder: ' + result.folder;
@@ -1429,8 +1445,8 @@
         hasDefaultFolder = true;
         getEl('folderText').textContent = 'Save folder: ' + res.folder;
       }
-      if (res.usedNumbers) {
-        writeStorage('used', res.usedNumbers);
+      if (res.usedNumbersByMonth) {
+        writeStorage('usedByMonth', res.usedNumbersByMonth);
       }
 
       const availableMonths = res.months || [getTodayDate().slice(0, 7)];
@@ -1622,7 +1638,13 @@
     };
 
     // Any typing inside the form marks unsaved changes, clears previous warnings, and schedules auto-save
-    getEl('challanForm').addEventListener('input', function () {
+    getEl('challanForm').addEventListener('input', function (event) {
+      if (event.target.id === 'no') {
+        dcNoAutoFilled = false;
+      }
+      if (event.target.id === 'date' && !currentChallanId && dcNoAutoFilled && event.target.value) {
+        getEl('no').value = getNextDcNoForMonth(event.target.value.slice(0, 7));
+      }
       hasUnsavedChanges = true;
       armedAction = '';
       showMessage('');
@@ -1756,8 +1778,8 @@
       if (res.folder) {
         getEl('folderText').textContent = 'Save folder: ' + res.folder;
       }
-      if (res.usedNumbers) {
-        writeStorage('used', res.usedNumbers);
+      if (res.usedNumbersByMonth) {
+        writeStorage('usedByMonth', res.usedNumbersByMonth);
       }
       await refreshMonthList(getEl('monthSelect').value);
       startNewChallan();
