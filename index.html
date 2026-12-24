@@ -1,0 +1,1125 @@
+﻿<!-- Tell the browser this is a modern HTML5 document -->
+<!DOCTYPE html>
+<!-- Start the HTML page and set the language to English -->
+<html lang="en">
+<!-- Start the head section (page settings and styles) -->
+<head>
+  <!-- Set character encoding to UTF-8 so symbols like â‚¹ and Ã— display properly -->
+  <meta charset="utf-8">
+  <!-- Make the page fit nicely on different screen widths -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Set the title shown on the browser tab -->
+  <title>Delivery Challan Maker</title>
+
+  <!-- Start the CSS styles that control how the page looks -->
+  <style>
+    /* Make padding and borders count inside element widths so layouts stay aligned */
+    * { box-sizing: border-box; }
+
+    /* Style the overall page: no outer margin, clean Arial font, light gray background, dark text */
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      font-size: 15px;
+      background: #eef1f4;
+      color: #111;
+    }
+
+    /* Center the main form area and limit its maximum width */
+    main {
+      max-width: 980px;
+      margin: auto;
+      padding: 16px;
+    }
+
+    /* Style each white card section with a light border and rounded corners */
+    section {
+      background: #fff;
+      border: 1px solid #ccd;
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    /* Style section headings */
+    h2 {
+      font-size: 16px;
+      margin: 0 0 10px 0;
+    }
+
+    /* Arrange form fields in a responsive grid that wraps automatically */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+    }
+
+    /* Stack label text above each input box */
+    label {
+      display: block;
+      font-size: 12px;
+      color: #444;
+    }
+
+    /* Style all text boxes, dropdowns, and date pickers consistently */
+    input, select, textarea {
+      width: 100%;
+      padding: 7px;
+      border: 1px solid #aab;
+      border-radius: 4px;
+      font: inherit;
+    }
+
+    /* Make tables fill their container and share clean single borders */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    /* Allow horizontal scrolling on small screens if the material table is wide */
+    .scroll {
+      overflow-x: auto;
+    }
+
+    /* Give the material input table a minimum width so columns stay readable */
+    #items {
+      min-width: 760px;
+    }
+
+    /* Style material table column headers */
+    #items th {
+      font-size: 12px;
+      text-align: left;
+      padding: 3px;
+    }
+
+    /* Center the S.No. column in the material input table */
+    #items td.sno {
+      width: 36px;
+      text-align: center;
+      font-weight: bold;
+      color: #444;
+    }
+
+    /* Add small spacing around material table input cells */
+    #items td {
+      padding: 2px;
+    }
+
+    /* Style the live totals line shown under the material table */
+    #liveTotals {
+      margin-top: 8px;
+      font-weight: bold;
+      color: #135;
+    }
+
+    /* Make the Remove row button clear and easy to click */
+    button.removeBtn {
+      padding: 6px 10px;
+      font-size: 13px;
+      color: #911;
+      border-color: #c88;
+      white-space: nowrap;
+    }
+
+    /* Style all buttons with clear borders, padding, and pointer cursor */
+    button {
+      padding: 9px 14px;
+      border: 1px solid #246;
+      border-radius: 5px;
+      background: #fff;
+      color: #135;
+      cursor: pointer;
+      font: inherit;
+    }
+
+    /* Highlight primary action buttons (Save and Print) in dark blue */
+    button.main {
+      background: #146;
+      color: #fff;
+    }
+
+    /* Dim disabled buttons so the user knows they cannot be clicked right now */
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Stick the status message bar to the bottom of the screen in light yellow */
+    #msg {
+      position: sticky;
+      bottom: 0;
+      background: #fff3c4;
+      padding: 10px;
+      margin: 0;
+    }
+
+    /* Hide the status message bar completely when there is no message */
+    #msg:empty {
+      display: none;
+    }
+
+    /* Remove default browser border/padding from the fieldset used to lock the form */
+    fieldset {
+      border: 0;
+      margin: 0;
+      padding: 0;
+      min-width: 0;
+    }
+
+    /* Arrange the bottom action buttons in a neat wrapping row */
+    .bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Hide the print/preview area by default on screen */
+    #printArea {
+      display: none;
+    }
+
+    /* Show the print/preview area on screen when Preview is clicked */
+    #printArea.show {
+      display: block;
+      max-width: 794px;
+      margin: auto;
+      padding: 8px;
+    }
+
+    /* Style the challan sheet inside the on-screen preview */
+    #printArea.show .copy {
+      background: #fff;
+      border: 1.5px solid #000;
+      margin-bottom: 16px;
+      min-height: 900px;
+      display: flex;
+      flex-direction: column;
+      font-size: 12px;
+    }
+
+    /* Add padding and a bottom divider line to sections inside the printed challan */
+    #printArea .pad {
+      padding: 6px 10px;
+      border-bottom: 1px solid #000;
+    }
+
+    /* Center the factory header at the top of the printed challan */
+    #printArea .top {
+      text-align: center;
+    }
+
+    /* Top row inside header: centered title with Phone on the right */
+    #printArea .topBar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    /* Invisible spacer on the left so DELIVERY CHALLAN stays centered */
+    #printArea .topSpacer {
+      flex: 1;
+    }
+
+    /* Center DELIVERY CHALLAN title */
+    #printArea .topTitle {
+      flex: 1;
+      text-align: center;
+    }
+
+    /* Align Phone number to the top-right like the reference challan */
+    #printArea .topPhone {
+      flex: 1;
+      text-align: right;
+    }
+
+    /* Header row with the factory logo on the left and company name centered */
+    #printArea .brandRow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 2px;
+    }
+
+    /* Size the factory symbol cleanly in the challan header */
+    #printArea .brandLogo {
+      width: 64px;
+      height: auto;
+      flex-shrink: 0;
+    }
+
+    /* Center the factory name, address, GSTIN, and email */
+    #printArea .brandText {
+      flex: 1;
+      text-align: center;
+    }
+
+    /* Balance the left logo width so the company name stays centered */
+    #printArea .brandSpacer {
+      width: 64px;
+      flex-shrink: 0;
+    }
+
+    /* Bottom row of header: GSTIN centered in bold, E-mail aligned to the right */
+    #printArea .gstRow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 4px;
+      font-size: 12px;
+    }
+
+    /* Left spacer so GSTIN stays centered */
+    #printArea .gstSpacer {
+      flex: 1;
+    }
+
+    /* Centered bold GSTIN */
+    #printArea .gstCenter {
+      flex: 1;
+      text-align: center;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+
+    /* Right-aligned E-mail */
+    #printArea .emailRight {
+      flex: 1;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    /* Make the factory name big and clear at the top of the printed challan */
+    #printArea .top h1 {
+      margin: 4px 0;
+      font-size: 26px;
+    }
+
+    /* Place two blocks side by side (e.g., receiver details on left, challan info on right) */
+    #printArea .two {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      line-height: 1.6;
+    }
+
+    /* Arrange D.C. No, P.O. No, Vehicle No and their Dates in a spaced 2-column grid */
+    #printArea .metaGrid {
+      display: grid;
+      grid-template-columns: minmax(140px, auto) minmax(115px, auto);
+      gap: 8px 20px;
+      align-content: start;
+    }
+
+    /* Draw borders around cells in the printed material table */
+    #printArea .copy table th,
+    #printArea .copy table td {
+      border: 1px solid #000;
+      border-top: 0;
+      padding: 5px;
+      vertical-align: top;
+      overflow-wrap: anywhere;
+    }
+
+    /* Remove duplicate left border on the first column (the outer box already has one) */
+    #printArea .copy table tr > *:first-child {
+      border-left: 0;
+    }
+
+    /* Remove duplicate right border on the last column (the outer box already has one) */
+    #printArea .copy table tr > *:last-child {
+      border-right: 0;
+    }
+
+    /* Stretch the purpose box so the signatures always stay at the bottom of the A4 page */
+    #printArea .fill {
+      flex: 1;
+    }
+
+    /* Place Receiver's Signature on the left and Authorised Signatory on the right */
+    #printArea .sign {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      height: 34mm;
+      padding: 10px;
+    }
+
+    /* Stack "For <Company>" at the top and "Authorised Signatory" at the bottom with clear space to sign */
+    #printArea .signRight {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+      text-align: right;
+    }
+
+    /* Tell the printer to use A4 paper with 10mm margins on all sides */
+    @page {
+      size: A4;
+      margin: 10mm;
+    }
+
+    /* Apply these rules ONLY when printing or saving as PDF */
+    @media print {
+      /* Use a plain white background for printing */
+      body {
+        background: #fff;
+      }
+
+      /* Hide the entire input form and all app buttons when printing */
+      main {
+        display: none;
+      }
+
+      /* Always show the challan sheet when printing */
+      #printArea {
+        display: block;
+      }
+
+      /* Size the printed challan box to at least one A4 page without clipping long tables */
+      #printArea .copy {
+        border: 1.5px solid #000;
+        min-height: 270mm;
+        display: flex;
+        flex-direction: column;
+        font-size: 12px;
+      }
+    }
+  </style>
+<!-- End the head section -->
+</head>
+
+<!-- Start the visible body of the page -->
+<body>
+  <!-- Main container holding the form and buttons -->
+  <main>
+    <!-- Fieldset wraps all inputs so we can lock/unlock the whole form at once -->
+    <fieldset id="challanForm">
+
+      <!-- Section 1: Challan details -->
+      <section>
+        <!-- Section heading -->
+        <h2>Challan details</h2>
+        <!-- Responsive grid for challan header fields -->
+        <div class="grid">
+          <!-- Delivery Challan number, limited to 16 characters -->
+          <label>D.C. No.<input id="no" maxlength="16"></label>
+          <!-- Challan date (auto-filled with today's date) -->
+          <label>Date<input id="date" type="date"></label>
+          <!-- Receiver company name -->
+          <label>To (M/s.)<input id="to"></label>
+          <!-- Receiver address -->
+          <label>Their address<input id="toaddr"></label>
+          <!-- Receiver GSTIN -->
+          <label>Their GSTIN<input id="togst"></label>
+          <!-- Purchase Order number -->
+          <label>P.O. No.<input id="po"></label>
+          <!-- Purchase Order date -->
+          <label>P.O. date<input id="podate" type="date"></label>
+          <!-- Transport vehicle number -->
+          <label>Vehicle No.<input id="vehicle"></label>
+          <!-- Dropdown list for the purpose of sending material -->
+          <label>Purpose
+            <select id="purpose">
+              <option>Not for sale. Sent for job work only.</option>
+              <option>Not for sale. Returned after job work.</option>
+              <option>Not for sale. Returnable material.</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <!-- Section 2: Material items table -->
+      <section>
+        <!-- Section heading -->
+        <h2>Material</h2>
+        <!-- Scroll wrapper so the table stays usable on smaller screens -->
+        <div class="scroll">
+          <!-- Material table -->
+          <table id="items">
+            <!-- Table column headings -->
+            <thead>
+              <tr>
+                <th>S.No.</th>
+                <th style="width:28%">Description</th>
+                <th>HSN code</th>
+                <th>Bags / pieces</th>
+                <th>Kg per bag</th>
+                <th>Total qty</th>
+                <th>Unit</th>
+                <th>Value â‚¹</th>
+                <th>Remarks</th>
+                <th></th>
+              </tr>
+            </thead>
+            <!-- Empty table body; JavaScript adds material rows here -->
+            <tbody></tbody>
+          </table>
+        </div>
+        <!-- Live totals per unit shown right below the table -->
+        <div id="liveTotals">Total: â€”</div>
+        <!-- Button to add a new material row -->
+        <p><button type="button" id="addRowBtn">+ Add row</button></p>
+        <!-- Helper note explaining automatic quantity calculation -->
+        <small>Total qty fills in from bags Ã— kg. You can also type it directly.</small>
+      </section>
+
+    </fieldset>
+
+    <!-- Section 3: Action buttons bar -->
+    <section class="bar">
+      <!-- Start a blank challan -->
+      <button type="button" id="newBtn">New</button>
+      <!-- Save the current challan to a file -->
+      <button type="button" class="main" id="saveBtn">Save</button>
+      <!-- Open a previously saved challan file -->
+      <button type="button" id="openBtn">Open</button>
+      <!-- Unlock a saved/locked challan so it can be edited -->
+      <button type="button" id="editBtn">Edit</button>
+      <!-- Show or hide the A4 print preview on screen -->
+      <button type="button" id="previewBtn">Preview</button>
+      <!-- Print one A4 copy of the challan -->
+      <button type="button" class="main" id="printBtn">Print</button>
+      <!-- Hidden file picker used as a fallback if the browser lacks File System Access API -->
+      <input type="file" id="fileInput" accept=".json" hidden>
+    </section>
+
+    <!-- Status message banner at the bottom of the screen -->
+    <p id="msg" role="status"></p>
+  </main>
+
+  <!-- Hidden container where the printable A4 challan HTML is placed -->
+  <div id="printArea"></div>
+
+  <!-- Start the JavaScript that makes the app interactive -->
+  <script>
+    // Helper function: quickly get an HTML element by its id name
+    function getEl(id) {
+      return document.getElementById(id);
+    }
+
+    // Hardcoded factory details (update these values here whenever needed)
+    const FACTORY = {
+      name: 'MANJEERA PIPES PRIVATE LIMITED',
+      address: 'Plot no: 130/1, Phase-II, IDA, Cherlapally, Medchal -Malkajgiri District, Telangana - 500051',
+      gstin: '36AADCM6431D1ZR',
+      email: 'manjeerapipes41@gmail.com',
+      phone: '',
+      logo: 'data:image/png;base64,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'
+    };
+
+    // List of all challan header field IDs
+    const CHALLAN_FIELDS = ['no', 'date', 'to', 'toaddr', 'togst', 'po', 'podate', 'vehicle', 'purpose'];
+
+    // List of all column keys in each material row
+    const ITEM_KEYS = ['desc', 'hsn', 'bags', 'per', 'qty', 'unit', 'value', 'rem'];
+
+    // Columns that should only accept numbers (bags, kg per bag, total qty, value)
+    const NUMERIC_KEYS = ['bags', 'per', 'qty', 'value'];
+
+    // Track the unique ID of the challan currently open (null means brand new)
+    let currentChallanId = null;
+
+    // Track the saved file handle so later saves overwrite the same file
+    let fileHandle = null;
+
+    // Track whether the user has made unsaved edits
+    let hasUnsavedChanges = false;
+
+    // Track whether the form is currently locked (true after saving or opening)
+    let isLocked = false;
+
+    // Track whether the user already clicked New or Open once when there are unsaved changes
+    let armedAction = '';
+
+    // Read a saved value from browser localStorage; return fallbackValue if missing or invalid
+    function readStorage(key, fallbackValue) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw === null) {
+          return fallbackValue;
+        }
+        return JSON.parse(raw);
+      } catch (error) {
+        return fallbackValue;
+      }
+    }
+
+    // Save a value into browser localStorage
+    function writeStorage(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+        return true;
+      } catch (error) {
+        return false;
+      }
+    }
+
+    // Escape special HTML characters so user text cannot break the printed layout
+    function escapeHtml(text) {
+      return String(text ?? '').replace(/[&<>"]/g, function (ch) {
+        if (ch === '&') return '&amp;';
+        if (ch === '<') return '&lt;';
+        if (ch === '>') return '&gt;';
+        if (ch === '"') return '&quot;';
+        return ch;
+      });
+    }
+
+    // Convert YYYY-MM-DD date format to DD/MM/YYYY for Indian challan display
+    function formatDateDMY(isoDate) {
+      if (!isoDate) {
+        return '';
+      }
+      return isoDate.split('-').reverse().join('/');
+    }
+
+    // Get today's local date in YYYY-MM-DD format for the date input
+    function getTodayDate() {
+      const now = new Date();
+      now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+      return now.toISOString().slice(0, 10);
+    }
+
+    // Show a helpful status message in the yellow bottom bar
+    function showMessage(text) {
+      getEl('msg').textContent = text;
+    }
+
+    // Lock or unlock the form inputs, Save button, and Edit button
+    function setFormLocked(locked) {
+      isLocked = locked;
+      getEl('challanForm').disabled = locked;
+      getEl('saveBtn').disabled = locked;
+      getEl('editBtn').disabled = !locked;
+    }
+
+    // Calculate separate totals for each unit from an array of item objects
+    function formatUnitTotals(items) {
+      const totalsByUnit = {};
+      items.forEach(function (item) {
+        if (item.qty) {
+          const unitName = item.unit || '';
+          totalsByUnit[unitName] = (totalsByUnit[unitName] || 0) + Number(item.qty);
+        }
+      });
+
+      return Object.entries(totalsByUnit)
+        .map(function (entry) {
+          const unitName = entry[0];
+          const sum = entry[1];
+          return Number(sum.toFixed(3)) + ' ' + escapeHtml(unitName);
+        })
+        .join(', ');
+    }
+
+    // Update the S.No. column (1, 2, 3...) and live per-unit totals on the form
+    function updateRowNumbersAndTotals() {
+      const rows = document.querySelectorAll('#items tbody tr');
+      const items = [];
+
+      rows.forEach(function (tr, index) {
+        // Update the S.No. cell for this row
+        tr.querySelector('.sno').textContent = index + 1;
+
+        // Read qty and unit from this row for the live total
+        const qtyVal = tr.querySelector('[data-key="qty"]').value.trim();
+        const unitVal = tr.querySelector('[data-key="unit"]').value.trim();
+        if (qtyVal) {
+          items.push({ qty: qtyVal, unit: unitVal });
+        }
+      });
+
+      const totalsText = formatUnitTotals(items);
+      getEl('liveTotals').textContent = totalsText ? 'Total: ' + totalsText : 'Total: â€”';
+    }
+
+    // Add one material row to the table (optionally pre-filled with existing rowData)
+    function addMaterialRow(rowData) {
+      const data = rowData || {};
+      const tr = document.createElement('tr');
+
+      // Start with the automatic S.No. cell
+      let cellsHtml = '<td class="sno"></td>';
+
+      // Build one <td><input></td> cell for each column in ITEM_KEYS
+      ITEM_KEYS.forEach(function (key) {
+        const numberAttrs = NUMERIC_KEYS.includes(key) ? 'type="number" step="any" min="0"' : '';
+        cellsHtml += '<td><input data-key="' + key + '" ' + numberAttrs + '></td>';
+      });
+      // Add a clear Remove button in the last column
+      cellsHtml += '<td><button type="button" class="removeBtn" title="Remove row">Remove</button></td>';
+      tr.innerHTML = cellsHtml;
+
+      // Fill each input with its saved value (or default unit to "kg")
+      ITEM_KEYS.forEach(function (key) {
+        const input = tr.querySelector('[data-key="' + key + '"]');
+        if (data[key] !== undefined) {
+          input.value = data[key];
+        } else if (key === 'unit') {
+          input.value = 'kg';
+        } else {
+          input.value = '';
+        }
+      });
+
+      // Grab the bags, kg-per-bag, and total-qty inputs for automatic calculation
+      const bagsInput = tr.querySelector('[data-key="bags"]');
+      const perBagInput = tr.querySelector('[data-key="per"]');
+      const qtyInput = tr.querySelector('[data-key="qty"]');
+
+      // Recalculate total qty whenever both bags and kg-per-bag are entered
+      function updateQtyFromBags() {
+        if (bagsInput.value && perBagInput.value) {
+          qtyInput.value = Number((bagsInput.value * perBagInput.value).toFixed(3));
+        }
+        updateRowNumbersAndTotals();
+      }
+
+      // Listen for typing in bags or kg-per-bag
+      bagsInput.oninput = updateQtyFromBags;
+      perBagInput.oninput = updateQtyFromBags;
+
+      // Also update live totals if qty or unit is typed directly
+      qtyInput.oninput = updateRowNumbersAndTotals;
+      tr.querySelector('[data-key="unit"]').oninput = updateRowNumbersAndTotals;
+
+      // Remove this row when the Remove button is clicked, then re-number remaining rows
+      tr.querySelector('.removeBtn').onclick = function () {
+        tr.remove();
+        hasUnsavedChanges = true;
+        updateRowNumbersAndTotals();
+      };
+
+      // Append the new row to the material table body and refresh numbers/totals
+      document.querySelector('#items tbody').appendChild(tr);
+      updateRowNumbersAndTotals();
+    }
+
+    // Read all challan fields and non-empty material rows from the form
+    function readFormData() {
+      const data = {};
+
+      // Read every header field
+      CHALLAN_FIELDS.forEach(function (fieldId) {
+        data[fieldId] = getEl(fieldId).value.trim();
+      });
+
+      // Read every row in the material table
+      const rows = document.querySelectorAll('#items tbody tr');
+      const items = [];
+      rows.forEach(function (tr) {
+        const rowObj = {};
+        ITEM_KEYS.forEach(function (key) {
+          rowObj[key] = tr.querySelector('[data-key="' + key + '"]').value.trim();
+        });
+        // Only keep rows that have a description or a quantity
+        if (rowObj.desc || rowObj.qty) {
+          items.push(rowObj);
+        }
+      });
+
+      data.items = items;
+      return data;
+    }
+
+    // Fill the form inputs and material table from a challan data object
+    function fillFormData(data) {
+      // Fill each header field
+      CHALLAN_FIELDS.forEach(function (fieldId) {
+        getEl(fieldId).value = data[fieldId] ?? '';
+      });
+
+      // Ensure purpose defaults to the first option if empty
+      if (!getEl('purpose').value) {
+        getEl('purpose').selectedIndex = 0;
+      }
+
+      // Clear existing material rows
+      const tbody = document.querySelector('#items tbody');
+      tbody.innerHTML = '';
+
+      // Add saved rows, or one blank row if none exist
+      if (data.items && data.items.length > 0) {
+        data.items.forEach(function (item) {
+          addMaterialRow(item);
+        });
+      } else {
+        addMaterialRow({});
+      }
+
+      // Ensure S.No. and live totals are up to date
+      updateRowNumbersAndTotals();
+    }
+
+    // Ask the user to press New or Open a second time before discarding unsaved changes
+    function confirmDiscardIfDirty(actionName) {
+      if (!hasUnsavedChanges || armedAction === actionName) {
+        return true;
+      }
+      armedAction = actionName;
+      showMessage('Unsaved changes. Press ' + actionName + ' again to discard them.');
+      return false;
+    }
+
+    // Reset the form for a brand-new challan with the next available D.C. No. and today's date
+    function startNewChallan() {
+      fileHandle = null;
+      currentChallanId = null;
+      hasUnsavedChanges = false;
+      armedAction = '';
+
+      // Find the highest trailing number across used D.C. numbers (supports "241" or "MP-241")
+      const usedNumbers = readStorage('used', {});
+      let bestNumber = 0;
+      let nextNo = '1';
+
+      Object.keys(usedNumbers).forEach(function (numStr) {
+        // Match optional prefix + trailing digits at the end of the D.C. No.
+        const match = numStr.match(/^(.*?)(\d+)$/);
+        if (match) {
+          const prefix = match[1];
+          const digits = match[2];
+          const parsed = parseInt(digits, 10);
+          if (parsed >= bestNumber) {
+            bestNumber = parsed;
+            const incremented = String(parsed + 1).padStart(digits.length, '0');
+            nextNo = (prefix + incremented).slice(0, 16);
+          }
+        }
+      });
+
+      fillFormData({ no: nextNo, date: getTodayDate() });
+      setFormLocked(false);
+    }
+
+    // Validate required fields before saving, previewing, or printing
+    function validateChallan() {
+      const data = readFormData();
+      if (!data.no || !data.date || !data.to || data.items.length === 0) {
+        showMessage('Fill D.C. No., date, company name and at least one material row.');
+        return null;
+      }
+      return data;
+    }
+
+    // Save the challan to a JSON file using File System Access API (or download fallback)
+    async function saveChallan() {
+      const data = validateChallan();
+      if (!data) {
+        return;
+      }
+
+      // Reuse existing challan ID or create a new timestamp ID
+      data.id = currentChallanId || Date.now().toString();
+
+      // Check for duplicate D.C. No. across previously saved challans
+      const usedNumbers = readStorage('used', {});
+      if (usedNumbers[data.no] && usedNumbers[data.no] !== data.id) {
+        showMessage('D.C. No. ' + data.no + ' is already used.');
+        return;
+      }
+
+      // Combine challan data and hardcoded factory details into formatted JSON text
+      const jsonText = JSON.stringify({ ...data, company: FACTORY }, null, 1);
+      const suggestedFileName = 'Challan ' + data.no.replace(/[^\w-]/g, '-') + '.json';
+      let statusNote = '';
+
+      try {
+        // Check if the browser supports the File System Access API
+        if (!window.showSaveFilePicker) {
+          throw new Error('File System Access API not available');
+        }
+
+        // Ask the user to choose a folder/filename on the first save
+        if (!fileHandle) {
+          fileHandle = await window.showSaveFilePicker({
+            suggestedName: suggestedFileName,
+            types: [{ description: 'Challan', accept: { 'application/json': ['.json'] } }]
+          });
+        }
+
+        // Write the JSON text to the chosen file
+        const writable = await fileHandle.createWritable();
+        await writable.write(jsonText);
+        await writable.close();
+        statusNote = 'Saved as ' + fileHandle.name;
+      } catch (error) {
+        // If the user clicked Cancel in the Save dialog, do nothing at all
+        if (error.name === 'AbortError') {
+          return;
+        }
+
+        // Otherwise, fall back to a normal browser file download
+        fileHandle = null;
+        const blob = new Blob([jsonText], { type: 'application/json' });
+        const downloadLink = document.createElement('a');
+        downloadLink.href = URL.createObjectURL(blob);
+        downloadLink.download = suggestedFileName;
+        downloadLink.click();
+        statusNote = 'This window cannot choose a folder, so a download of ' + suggestedFileName + ' was started. Open the app in Chrome or Edge to choose a folder.';
+      }
+
+      // Update the record of used D.C. numbers (remove old number if this challan was renamed)
+      for (const oldNo in usedNumbers) {
+        if (usedNumbers[oldNo] === data.id) {
+          delete usedNumbers[oldNo];
+        }
+      }
+      usedNumbers[data.no] = data.id;
+      writeStorage('used', usedNumbers);
+
+      // Mark as saved and lock the form
+      currentChallanId = data.id;
+      hasUnsavedChanges = false;
+      armedAction = '';
+      setFormLocked(true);
+      showMessage(statusNote);
+    }
+
+    // Parse a loaded JSON file and populate the form in locked mode
+    function loadChallanText(jsonText, handle) {
+      try {
+        const data = JSON.parse(jsonText);
+        if (!data.no || !Array.isArray(data.items)) {
+          throw new Error('Invalid challan format');
+        }
+
+        fillFormData(data);
+        currentChallanId = data.id;
+        fileHandle = handle;
+        hasUnsavedChanges = false;
+        armedAction = '';
+        setFormLocked(true);
+        showMessage('Opened challan ' + data.no + '. Press Edit to change it.');
+      } catch (error) {
+        showMessage('That is not a challan file.');
+      }
+    }
+
+    // Open a saved challan file using File System Access API (or file input fallback)
+    async function openChallanFile() {
+      if (!confirmDiscardIfDirty('Open')) {
+        return;
+      }
+
+      try {
+        if (!window.showOpenFilePicker) {
+          throw new Error('File System Access API not available');
+        }
+
+        const picked = await window.showOpenFilePicker({
+          types: [{ description: 'Challan', accept: { 'application/json': ['.json'] } }]
+        });
+        const handle = picked[0];
+        const file = await handle.getFile();
+        const text = await file.text();
+        loadChallanText(text, handle);
+      } catch (error) {
+        // If user canceled, do nothing; otherwise trigger the fallback file input
+        if (error.name !== 'AbortError') {
+          getEl('fileInput').click();
+        }
+      }
+    }
+
+    // Build the HTML for a single printable A4 challan sheet
+    function buildChallanSheetHtml(data) {
+      // Escape hardcoded factory details for safe HTML rendering
+      const company = {
+        name: escapeHtml(FACTORY.name),
+        address: escapeHtml(FACTORY.address),
+        gstin: escapeHtml(FACTORY.gstin),
+        email: escapeHtml(FACTORY.email),
+        phone: escapeHtml(FACTORY.phone)
+      };
+
+      // Format unit totals as a comma-separated string
+      const totalQtyText = formatUnitTotals(data.items);
+
+      // Calculate total value in Rupees
+      const totalValue = data.items.reduce(function (sum, item) {
+        return sum + Number(item.value || 0);
+      }, 0);
+
+      // Fixed column widths for the printed A4 table
+      const colgroupHtml =
+        '<colgroup>' +
+        '<col style="width:7%">' +
+        '<col style="width:33%">' +
+        '<col style="width:12%">' +
+        '<col style="width:17%">' +
+        '<col style="width:13%">' +
+        '<col style="width:18%">' +
+        '</colgroup>';
+
+      // Build HTML rows for each material item
+      const itemRowsHtml = data.items
+        .map(function (item, index) {
+          const bagBreakdown = item.bags && item.per
+            ? escapeHtml(item.bags) + ' Ã— ' + escapeHtml(item.per) + ' = '
+            : '';
+          return (
+            '<tr>' +
+            '<td>' + (index + 1) + '</td>' +
+            '<td>' + escapeHtml(item.desc) + '</td>' +
+            '<td>' + escapeHtml(item.hsn) + '</td>' +
+            '<td>' + bagBreakdown + escapeHtml(item.qty) + ' ' + escapeHtml(item.unit) + '</td>' +
+            '<td>' + escapeHtml(item.value) + '</td>' +
+            '<td>' + escapeHtml(item.rem) + '</td>' +
+            '</tr>'
+          );
+        })
+        .join('');
+
+      // Return the complete A4 challan sheet HTML
+      return (
+        '<div class="copy">' +
+          '<div class="pad top">' +
+            '<div class="topBar">' +
+              '<span class="topSpacer"></span>' +
+              '<b class="topTitle">DELIVERY CHALLAN</b>' +
+              '<span class="topPhone">' + (company.phone ? 'Phone: ' + company.phone : '') + '</span>' +
+            '</div>' +
+            '<div class="brandRow">' +
+              '<img class="brandLogo" src="' + FACTORY.logo + '" alt="' + company.name + ' logo">' +
+              '<div class="brandText">' +
+                '<h1>' + company.name + '</h1>' +
+                '<div>' + company.address + '</div>' +
+              '</div>' +
+              '<span class="brandSpacer"></span>' +
+            '</div>' +
+            '<div class="gstRow">' +
+              '<span class="gstSpacer"></span>' +
+              '<span class="gstCenter">GSTIN: ' + company.gstin + '</span>' +
+              '<span class="emailRight">' + (company.email ? 'E-mail: ' + company.email : '') + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="pad two">' +
+            '<div>' +
+              '<b>M/s. ' + escapeHtml(data.to) + '</b><br>' +
+              escapeHtml(data.toaddr) + '<br>' +
+              'GSTIN: ' + escapeHtml(data.togst) +
+            '</div>' +
+            '<div class="metaGrid">' +
+              '<span>D.C. No: <b>' + escapeHtml(data.no) + '</b></span>' +
+              '<span>Date: ' + formatDateDMY(data.date) + '</span>' +
+              '<span>P.O. No: ' + escapeHtml(data.po) + '</span>' +
+              '<span>Date: ' + formatDateDMY(data.podate) + '</span>' +
+              '<span>Vehicle No: ' + escapeHtml(data.vehicle) + '</span>' +
+              '<span>Date:</span>' +
+            '</div>' +
+          '</div>' +
+          '<table>' +
+            colgroupHtml +
+            '<tr><th>S.No.</th><th>Description</th><th>HSN</th><th>Quantity</th><th>Value â‚¹</th><th>Remarks</th></tr>' +
+            itemRowsHtml +
+            '<tr><th></th><th>Total</th><th></th><th>' + totalQtyText + '</th><th>' + (totalValue ? totalValue.toLocaleString('en-IN') : '') + '</th><th></th></tr>' +
+          '</table>' +
+          '<div class="fill pad"><p><b>' + escapeHtml(data.purpose) + '</b></p></div>' +
+          '<div class="sign">' +
+            '<span>Receiver\'s Signature</span>' +
+            '<div class="signRight">' +
+              '<span>For <b>' + company.name + '</b></span>' +
+              '<span>Authorised Signatory</span>' +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    // Validate the form and render 1 copy of the challan into #printArea
+    function renderPrintArea() {
+      const data = validateChallan();
+      if (!data) {
+        return false;
+      }
+      getEl('printArea').innerHTML = buildChallanSheetHtml(data);
+      return true;
+    }
+
+    // --- Wire up button clicks and input events ---
+
+    // "+ Add row" button adds a blank material row and marks the form as having unsaved changes
+    getEl('addRowBtn').onclick = function () {
+      addMaterialRow({});
+      hasUnsavedChanges = true;
+    };
+
+    // Any typing inside the form marks unsaved changes and clears previous warnings
+    getEl('challanForm').addEventListener('input', function () {
+      hasUnsavedChanges = true;
+      armedAction = '';
+      showMessage('');
+    });
+
+    // "New" button starts a blank challan (after checking for unsaved changes)
+    getEl('newBtn').onclick = function () {
+      if (confirmDiscardIfDirty('New')) {
+        startNewChallan();
+        showMessage('New challan.');
+      }
+    };
+
+    // "Save" button saves the challan to a file
+    getEl('saveBtn').onclick = saveChallan;
+
+    // "Open" button opens a saved challan file
+    getEl('openBtn').onclick = openChallanFile;
+
+    // Fallback file input: read the selected .json file when File System Access API is unavailable
+    getEl('fileInput').onchange = async function (event) {
+      const file = event.target.files[0];
+      if (file) {
+        const text = await file.text();
+        loadChallanText(text, null);
+      }
+      event.target.value = '';
+    };
+
+    // "Edit" button unlocks a saved/opened challan so changes can be made
+    getEl('editBtn').onclick = function () {
+      setFormLocked(false);
+      showMessage('You can edit now.');
+    };
+
+    // "Preview" button toggles the on-screen A4 preview on and off
+    getEl('previewBtn').onclick = function () {
+      const printArea = getEl('printArea');
+      if (printArea.classList.contains('show')) {
+        printArea.classList.remove('show');
+        getEl('previewBtn').textContent = 'Preview';
+        return;
+      }
+      if (renderPrintArea()) {
+        printArea.classList.add('show');
+        getEl('previewBtn').textContent = 'Hide preview';
+        printArea.scrollIntoView();
+      }
+    };
+
+    // "Print" button renders the challan and opens the browser's Print dialog
+    getEl('printBtn').onclick = function () {
+      if (renderPrintArea()) {
+        showMessage('If no print window appears, open this file in Chrome or Edge.');
+        window.print();
+      }
+    };
+
+    // Warn the user before closing the tab if there are unsaved changes
+    window.onbeforeunload = function (event) {
+      if (hasUnsavedChanges) {
+        event.preventDefault();
+      }
+    };
+
+    // --- Run on page load ---
+
+    // Start with a fresh challan ready to fill out
+    startNewChallan();
+  </script>
+</body>
+</html>
