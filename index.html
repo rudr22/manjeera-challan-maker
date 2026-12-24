@@ -686,7 +686,7 @@
             <tr>
               <th>D.C. No.</th>
               <th>Date</th>
-              <th>Company (M/s.)</th>
+              <th>Company</th>
               <th>GSTIN</th>
               <th>Vehicle No.</th>
               <th></th>
@@ -1872,7 +1872,7 @@
         return '"' + String(val ?? '').replace(/"/g, '""') + '"';
       }
 
-      const headers = ['D.C. No.', 'Date', 'Company (M/s.)', 'Address', 'GSTIN', 'P.O. No.', 'P.O. Date', 'Vehicle No.', 'Purpose', 'Total Qty', 'Items'];
+      const headers = ['D.C. No.', 'Date', 'Company', 'Address', 'GSTIN', 'P.O. No.', 'P.O. Date', 'Vehicle No.', 'Purpose', 'Total Qty', 'Items'];
       const rows = list.map(function (c) {
         const total = formatUnitTotals(c.items || []);
         const itemsSummary = (c.items || []).map(function (it) {
