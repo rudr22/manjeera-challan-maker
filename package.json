@@ -1,0 +1,37 @@
+{
+  "name": "manjeera-challan-maker",
+  "version": "1.0.0",
+  "description": "Delivery Challan Maker for Manjeera Pipes Private Limited",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.manjeerapipes.challanmaker",
+    "productName": "Manjeera Challan Maker",
+    "files": [
+      "index.html",
+      "logo.png",
+      "logo.ico",
+      "main.js",
+      "preload.js"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "logo.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}

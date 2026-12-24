@@ -16,58 +16,136 @@
     /* Make padding and borders count inside element widths so layouts stay aligned */
     * { box-sizing: border-box; }
 
-    /* Style the overall page: no outer margin, clean Arial font, light gray background, dark text */
+    /* Style the overall page: no outer margin, clean Segoe UI/Arial font, soft slate background, dark text */
     body {
       margin: 0;
-      font-family: Arial, sans-serif;
+      font-family: "Segoe UI", Arial, sans-serif;
       font-size: 15px;
-      background: #eef1f4;
-      color: #111;
+      background: #f1f4f8;
+      color: #1a2433;
     }
 
     /* Center the main form area and limit its maximum width */
     main {
-      max-width: 980px;
-      margin: auto;
-      padding: 16px;
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 20px;
     }
 
-    /* Style each white card section with a light border and rounded corners */
+    /* Top app title bar with factory logo and name */
+    .appHeader {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: #fff;
+      border: 1px solid #d5dde8;
+      border-radius: 10px;
+      padding: 12px 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(15, 35, 65, 0.05);
+    }
+
+    /* Size the logo inside the top app header */
+    .appHeader img {
+      width: 46px;
+      height: auto;
+    }
+
+    /* App title text */
+    .appHeader h1 {
+      margin: 0;
+      font-size: 20px;
+      color: #113a5d;
+    }
+
+    /* Subtle subtitle under the app title */
+    .appHeader p {
+      margin: 2px 0 0 0;
+      font-size: 12px;
+      color: #5b6b7f;
+      letter-spacing: 0.4px;
+    }
+
+    /* Style each white card section with a light border, shadow, and rounded corners */
     section {
       background: #fff;
-      border: 1px solid #ccd;
-      border-radius: 8px;
-      padding: 14px;
-      margin-bottom: 12px;
+      border: 1px solid #d5dde8;
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(15, 35, 65, 0.05);
     }
 
-    /* Style section headings */
+    /* Style section headings with a clean divider */
     h2 {
       font-size: 16px;
-      margin: 0 0 10px 0;
+      color: #113a5d;
+      margin: 0 0 14px 0;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #edf1f6;
     }
 
-    /* Arrange form fields in a responsive grid that wraps automatically */
-    .grid {
+    /* Stack form rows inside Challan details with clean vertical spacing */
+    .formRows {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Two-column row (e.g. D.C. No + Date, P.O. No + P.O. date, Vehicle No + Purpose) */
+    .row2 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 10px;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    /* Three-column row (To, Their address, Their GSTIN) */
+    .row3 {
+      display: grid;
+      grid-template-columns: 1.2fr 1.6fr 1fr;
+      gap: 14px;
+    }
+
+    /* Stack fields vertically on narrow screens */
+    @media (max-width: 700px) {
+      .row2, .row3 {
+        grid-template-columns: 1fr;
+      }
     }
 
     /* Stack label text above each input box */
     label {
       display: block;
       font-size: 12px;
-      color: #444;
+      font-weight: 600;
+      color: #46566b;
     }
 
     /* Style all text boxes, dropdowns, and date pickers consistently */
     input, select, textarea {
       width: 100%;
-      padding: 7px;
-      border: 1px solid #aab;
-      border-radius: 4px;
+      margin-top: 5px;
+      padding: 9px 11px;
+      border: 1px solid #bcc7d6;
+      border-radius: 6px;
       font: inherit;
+      background: #fff;
+      color: #1a2433;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    /* Highlight the active input box when typing */
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #146;
+      box-shadow: 0 0 0 3px rgba(17, 68, 102, 0.12);
+    }
+
+    /* Slightly tint disabled inputs when the challan is locked */
+    fieldset:disabled input,
+    fieldset:disabled select {
+      background: #f5f7fa;
+      color: #556;
     }
 
     /* Make tables fill their container and share clean single borders */
@@ -83,60 +161,80 @@
 
     /* Give the material input table a minimum width so columns stay readable */
     #items {
-      min-width: 760px;
+      min-width: 720px;
     }
 
     /* Style material table column headers */
     #items th {
       font-size: 12px;
+      font-weight: 600;
+      color: #46566b;
       text-align: left;
-      padding: 3px;
+      padding: 6px 4px;
     }
 
     /* Center the S.No. column in the material input table */
     #items td.sno {
-      width: 36px;
+      width: 42px;
       text-align: center;
       font-weight: bold;
-      color: #444;
+      color: #46566b;
     }
 
     /* Add small spacing around material table input cells */
     #items td {
-      padding: 2px;
+      padding: 4px;
+    }
+
+    /* Keep table inputs flush without extra top margin */
+    #items td input {
+      margin-top: 0;
     }
 
     /* Style the live totals line shown under the material table */
     #liveTotals {
-      margin-top: 8px;
+      margin-top: 10px;
+      font-size: 15px;
       font-weight: bold;
-      color: #135;
+      color: #113a5d;
     }
 
     /* Make the Remove row button clear and easy to click */
     button.removeBtn {
-      padding: 6px 10px;
+      padding: 8px 12px;
       font-size: 13px;
-      color: #911;
-      border-color: #c88;
+      color: #a11;
+      border-color: #d99;
+      background: #fff8f8;
       white-space: nowrap;
     }
 
     /* Style all buttons with clear borders, padding, and pointer cursor */
     button {
-      padding: 9px 14px;
+      padding: 10px 16px;
       border: 1px solid #246;
-      border-radius: 5px;
+      border-radius: 6px;
       background: #fff;
       color: #135;
       cursor: pointer;
       font: inherit;
+      font-weight: 600;
+    }
+
+    /* Subtle hover highlight for buttons */
+    button:hover:not(:disabled) {
+      background: #f0f5fa;
     }
 
     /* Highlight primary action buttons (Save and Print) in dark blue */
     button.main {
       background: #146;
       color: #fff;
+    }
+
+    /* Hover color for primary buttons */
+    button.main:hover:not(:disabled) {
+      background: #1a547d;
     }
 
     /* Dim disabled buttons so the user knows they cannot be clicked right now */
@@ -172,6 +270,26 @@
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
+      align-items: center;
+    }
+
+    /* Desktop save-folder bar (only shown when running as the Windows .exe app) */
+    #folderBar {
+      display: none;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #dde;
+      font-size: 13px;
+      color: #334;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Show the folder bar in desktop mode */
+    #folderBar.show {
+      display: flex;
     }
 
     /* Hide the print/preview area by default on screen */
@@ -396,6 +514,15 @@
 <body>
   <!-- Main container holding the form and buttons -->
   <main>
+    <!-- Top app banner with Manjeera Pipes logo and title -->
+    <header class="appHeader">
+      <img src="logo.png" alt="Manjeera Pipes Logo">
+      <div>
+        <h1>Delivery Challan Maker</h1>
+        <p>MANJEERA PIPES PRIVATE LIMITED</p>
+      </div>
+    </header>
+
     <!-- Fieldset wraps all inputs so we can lock/unlock the whole form at once -->
     <fieldset id="challanForm">
 
@@ -403,32 +530,35 @@
       <section>
         <!-- Section heading -->
         <h2>Challan details</h2>
-        <!-- Responsive grid for challan header fields -->
-        <div class="grid">
-          <!-- Delivery Challan number, limited to 16 characters -->
-          <label>D.C. No.<input id="no" maxlength="16"></label>
-          <!-- Challan date (auto-filled with today's date) -->
-          <label>Date<input id="date" type="date"></label>
-          <!-- Receiver company name -->
-          <label>To (M/s.)<input id="to"></label>
-          <!-- Receiver address -->
-          <label>Their address<input id="toaddr"></label>
-          <!-- Receiver GSTIN -->
-          <label>Their GSTIN<input id="togst"></label>
-          <!-- Purchase Order number -->
-          <label>P.O. No.<input id="po"></label>
-          <!-- Purchase Order date -->
-          <label>P.O. date<input id="podate" type="date"></label>
-          <!-- Transport vehicle number -->
-          <label>Vehicle No.<input id="vehicle"></label>
-          <!-- Dropdown list for the purpose of sending material -->
-          <label>Purpose
-            <select id="purpose">
-              <option>Not for sale. Sent for job work only.</option>
-              <option>Not for sale. Returned after job work.</option>
-              <option>Not for sale. Returnable material.</option>
-            </select>
-          </label>
+        <!-- Four clean rows for challan header fields -->
+        <div class="formRows">
+          <!-- Row 1: D.C. No. and Date -->
+          <div class="row2">
+            <label>D.C. No.<input id="no" maxlength="16"></label>
+            <label>Date<input id="date" type="date"></label>
+          </div>
+          <!-- Row 2: To (M/s.), Their address, and Their GSTIN -->
+          <div class="row3">
+            <label>To (M/s.)<input id="to"></label>
+            <label>Their address<input id="toaddr"></label>
+            <label>Their GSTIN<input id="togst"></label>
+          </div>
+          <!-- Row 3: P.O. No. and P.O. date -->
+          <div class="row2">
+            <label>P.O. No.<input id="po"></label>
+            <label>P.O. date<input id="podate" type="date"></label>
+          </div>
+          <!-- Row 4: Vehicle No. and Purpose -->
+          <div class="row2">
+            <label>Vehicle No.<input id="vehicle"></label>
+            <label>Purpose
+              <select id="purpose">
+                <option>Not for sale. Sent for job work only.</option>
+                <option>Not for sale. Returned after job work.</option>
+                <option>Not for sale. Returnable material.</option>
+              </select>
+            </label>
+          </div>
         </div>
       </section>
 
@@ -444,13 +574,11 @@
             <thead>
               <tr>
                 <th>S.No.</th>
-                <th style="width:28%">Description</th>
+                <th style="width:30%">Description</th>
                 <th>HSN code</th>
-                <th>Bags / pieces</th>
-                <th>Kg per bag</th>
-                <th>Total qty</th>
+                <th>Quantity</th>
                 <th>Unit</th>
-                <th>Value â‚¹</th>
+                <th>Total</th>
                 <th>Remarks</th>
                 <th></th>
               </tr>
@@ -459,32 +587,41 @@
             <tbody></tbody>
           </table>
         </div>
-        <!-- Live totals per unit shown right below the table -->
-        <div id="liveTotals">Total: â€”</div>
+        <!-- Live total shown right below the table -->
+        <div id="liveTotals">Total: -</div>
         <!-- Button to add a new material row -->
         <p><button type="button" id="addRowBtn">+ Add row</button></p>
         <!-- Helper note explaining automatic quantity calculation -->
-        <small>Total qty fills in from bags Ã— kg. You can also type it directly.</small>
+        <small>Total fills in from Quantity x Unit (for example, 7 x 15 = 105). You can also type Total directly.</small>
       </section>
 
     </fieldset>
 
     <!-- Section 3: Action buttons bar -->
-    <section class="bar">
-      <!-- Start a blank challan -->
-      <button type="button" id="newBtn">New</button>
-      <!-- Save the current challan to a file -->
-      <button type="button" class="main" id="saveBtn">Save</button>
-      <!-- Open a previously saved challan file -->
-      <button type="button" id="openBtn">Open</button>
-      <!-- Unlock a saved/locked challan so it can be edited -->
-      <button type="button" id="editBtn">Edit</button>
-      <!-- Show or hide the A4 print preview on screen -->
-      <button type="button" id="previewBtn">Preview</button>
-      <!-- Print one A4 copy of the challan -->
-      <button type="button" class="main" id="printBtn">Print</button>
-      <!-- Hidden file picker used as a fallback if the browser lacks File System Access API -->
-      <input type="file" id="fileInput" accept=".json" hidden>
+    <section>
+      <div class="bar">
+        <!-- Start a blank challan -->
+        <button type="button" id="newBtn">New</button>
+        <!-- Save the current challan to a file -->
+        <button type="button" class="main" id="saveBtn">Save</button>
+        <!-- Open a previously saved challan file -->
+        <button type="button" id="openBtn">Open</button>
+        <!-- Unlock a saved/locked challan so it can be edited -->
+        <button type="button" id="editBtn">Edit</button>
+        <!-- Show or hide the A4 print preview on screen -->
+        <button type="button" id="previewBtn">Preview</button>
+        <!-- Print one A4 copy of the challan -->
+        <button type="button" class="main" id="printBtn">Print</button>
+        <!-- Save the A4 challan directly as a PDF file -->
+        <button type="button" id="savePdfBtn">Save PDF</button>
+        <!-- Hidden file picker used as a fallback if the browser lacks File System Access API -->
+        <input type="file" id="fileInput" accept=".json" hidden>
+      </div>
+      <!-- Shown only in the Windows desktop app so the user can pick C:\ or D:\ save folder -->
+      <div id="folderBar">
+        <span id="folderText">Save folder: Not chosen yet (Save will ask you)</span>
+        <button type="button" id="chooseFolderBtn">Choose save folder</button>
+      </div>
     </section>
 
     <!-- Status message banner at the bottom of the screen -->
@@ -514,17 +651,26 @@
     // List of all challan header field IDs
     const CHALLAN_FIELDS = ['no', 'date', 'to', 'toaddr', 'togst', 'po', 'podate', 'vehicle', 'purpose'];
 
-    // List of all column keys in each material row
-    const ITEM_KEYS = ['desc', 'hsn', 'bags', 'per', 'qty', 'unit', 'value', 'rem'];
+    // List of all column keys in each material row (bags=Quantity, per=Unit, qty=Total)
+    const ITEM_KEYS = ['desc', 'hsn', 'bags', 'per', 'qty', 'rem'];
 
-    // Columns that should only accept numbers (bags, kg per bag, total qty, value)
-    const NUMERIC_KEYS = ['bags', 'per', 'qty', 'value'];
+    // Columns that should only accept numbers (Quantity, Unit, Total)
+    const NUMERIC_KEYS = ['bags', 'per', 'qty'];
 
     // Track the unique ID of the challan currently open (null means brand new)
     let currentChallanId = null;
 
-    // Track the saved file handle so later saves overwrite the same file
+    // Track the saved file handle so later saves overwrite the same file (browser mode)
     let fileHandle = null;
+
+    // Track the saved file path on disk (Windows desktop app mode)
+    let desktopFilePath = null;
+
+    // Track whether a default save folder has been chosen in desktop mode
+    let hasDefaultFolder = false;
+
+    // Timer used to wait briefly after typing stops before auto-saving
+    let autoSaveTimer = null;
 
     // Track whether the user has made unsaved edits
     let hasUnsavedChanges = false;
@@ -597,26 +743,20 @@
       getEl('editBtn').disabled = !locked;
     }
 
-    // Calculate separate totals for each unit from an array of item objects
+    // Calculate total across all material rows
     function formatUnitTotals(items) {
-      const totalsByUnit = {};
+      let grandTotal = 0;
+      let hasAny = false;
       items.forEach(function (item) {
         if (item.qty) {
-          const unitName = item.unit || '';
-          totalsByUnit[unitName] = (totalsByUnit[unitName] || 0) + Number(item.qty);
+          grandTotal += Number(item.qty);
+          hasAny = true;
         }
       });
-
-      return Object.entries(totalsByUnit)
-        .map(function (entry) {
-          const unitName = entry[0];
-          const sum = entry[1];
-          return Number(sum.toFixed(3)) + ' ' + escapeHtml(unitName);
-        })
-        .join(', ');
+      return hasAny ? String(Number(grandTotal.toFixed(3))) : '';
     }
 
-    // Update the S.No. column (1, 2, 3...) and live per-unit totals on the form
+    // Update the S.No. column (1, 2, 3...) and live total on the form
     function updateRowNumbersAndTotals() {
       const rows = document.querySelectorAll('#items tbody tr');
       const items = [];
@@ -625,16 +765,15 @@
         // Update the S.No. cell for this row
         tr.querySelector('.sno').textContent = index + 1;
 
-        // Read qty and unit from this row for the live total
+        // Read total from this row
         const qtyVal = tr.querySelector('[data-key="qty"]').value.trim();
-        const unitVal = tr.querySelector('[data-key="unit"]').value.trim();
         if (qtyVal) {
-          items.push({ qty: qtyVal, unit: unitVal });
+          items.push({ qty: qtyVal });
         }
       });
 
       const totalsText = formatUnitTotals(items);
-      getEl('liveTotals').textContent = totalsText ? 'Total: ' + totalsText : 'Total: â€”';
+      getEl('liveTotals').textContent = totalsText ? 'Total: ' + totalsText : 'Total: -';
     }
 
     // Add one material row to the table (optionally pre-filled with existing rowData)
@@ -654,44 +793,38 @@
       cellsHtml += '<td><button type="button" class="removeBtn" title="Remove row">Remove</button></td>';
       tr.innerHTML = cellsHtml;
 
-      // Fill each input with its saved value (or default unit to "kg")
+      // Fill each input with its saved value
       ITEM_KEYS.forEach(function (key) {
         const input = tr.querySelector('[data-key="' + key + '"]');
-        if (data[key] !== undefined) {
-          input.value = data[key];
-        } else if (key === 'unit') {
-          input.value = 'kg';
-        } else {
-          input.value = '';
-        }
+        input.value = data[key] !== undefined ? data[key] : '';
       });
 
-      // Grab the bags, kg-per-bag, and total-qty inputs for automatic calculation
-      const bagsInput = tr.querySelector('[data-key="bags"]');
-      const perBagInput = tr.querySelector('[data-key="per"]');
-      const qtyInput = tr.querySelector('[data-key="qty"]');
+      // Grab Quantity (bags), Unit (per), and Total (qty) inputs for automatic multiplication
+      const quantityInput = tr.querySelector('[data-key="bags"]');
+      const unitInput = tr.querySelector('[data-key="per"]');
+      const totalInput = tr.querySelector('[data-key="qty"]');
 
-      // Recalculate total qty whenever both bags and kg-per-bag are entered
-      function updateQtyFromBags() {
-        if (bagsInput.value && perBagInput.value) {
-          qtyInput.value = Number((bagsInput.value * perBagInput.value).toFixed(3));
+      // Recalculate Total = Quantity * Unit whenever both are entered
+      function updateTotalFromQuantityAndUnit() {
+        if (quantityInput.value && unitInput.value) {
+          totalInput.value = Number((quantityInput.value * unitInput.value).toFixed(3));
         }
         updateRowNumbersAndTotals();
       }
 
-      // Listen for typing in bags or kg-per-bag
-      bagsInput.oninput = updateQtyFromBags;
-      perBagInput.oninput = updateQtyFromBags;
+      // Listen for typing in Quantity or Unit
+      quantityInput.oninput = updateTotalFromQuantityAndUnit;
+      unitInput.oninput = updateTotalFromQuantityAndUnit;
 
-      // Also update live totals if qty or unit is typed directly
-      qtyInput.oninput = updateRowNumbersAndTotals;
-      tr.querySelector('[data-key="unit"]').oninput = updateRowNumbersAndTotals;
+      // Also update live total if Total is typed directly
+      totalInput.oninput = updateRowNumbersAndTotals;
 
       // Remove this row when the Remove button is clicked, then re-number remaining rows
       tr.querySelector('.removeBtn').onclick = function () {
         tr.remove();
         hasUnsavedChanges = true;
         updateRowNumbersAndTotals();
+        scheduleAutoSave();
       };
 
       // Append the new row to the material table body and refresh numbers/totals
@@ -768,6 +901,7 @@
     // Reset the form for a brand-new challan with the next available D.C. No. and today's date
     function startNewChallan() {
       fileHandle = null;
+      desktopFilePath = null;
       currentChallanId = null;
       hasUnsavedChanges = false;
       armedAction = '';
@@ -829,24 +963,42 @@
       let statusNote = '';
 
       try {
-        // Check if the browser supports the File System Access API
-        if (!window.showSaveFilePicker) {
-          throw new Error('File System Access API not available');
-        }
-
-        // Ask the user to choose a folder/filename on the first save
-        if (!fileHandle) {
-          fileHandle = await window.showSaveFilePicker({
+        // If running inside the Windows desktop app, save directly to disk (C:\, D:\, etc.)
+        if (window.desktopAPI) {
+          const result = await window.desktopAPI.saveChallan({
+            filePath: desktopFilePath,
             suggestedName: suggestedFileName,
-            types: [{ description: 'Challan', accept: { 'application/json': ['.json'] } }]
+            content: jsonText
           });
-        }
+          if (result.canceled) {
+            return;
+          }
+          desktopFilePath = result.filePath;
+          hasDefaultFolder = true;
+          if (result.folder) {
+            getEl('folderText').textContent = 'Save folder: ' + result.folder;
+          }
+          statusNote = 'Saved to ' + result.filePath;
+        } else {
+          // Browser mode: check if the browser supports the File System Access API
+          if (!window.showSaveFilePicker) {
+            throw new Error('File System Access API not available');
+          }
 
-        // Write the JSON text to the chosen file
-        const writable = await fileHandle.createWritable();
-        await writable.write(jsonText);
-        await writable.close();
-        statusNote = 'Saved as ' + fileHandle.name;
+          // Ask the user to choose a folder/filename on the first save
+          if (!fileHandle) {
+            fileHandle = await window.showSaveFilePicker({
+              suggestedName: suggestedFileName,
+              types: [{ description: 'Challan', accept: { 'application/json': ['.json'] } }]
+            });
+          }
+
+          // Write the JSON text to the chosen file
+          const writable = await fileHandle.createWritable();
+          await writable.write(jsonText);
+          await writable.close();
+          statusNote = 'Saved as ' + fileHandle.name;
+        }
       } catch (error) {
         // If the user clicked Cancel in the Save dialog, do nothing at all
         if (error.name === 'AbortError') {
@@ -876,12 +1028,83 @@
       currentChallanId = data.id;
       hasUnsavedChanges = false;
       armedAction = '';
+      localStorage.removeItem('draft');
       setFormLocked(true);
       showMessage(statusNote);
     }
 
+    // Silently auto-save while typing (without locking the form or showing popups)
+    async function runAutoSave() {
+      if (isLocked) {
+        return;
+      }
+
+      const data = readFormData();
+
+      // Always keep a local draft backup in localStorage while typing
+      writeStorage('draft', { ...data, id: currentChallanId });
+
+      // Only auto-save to a .json file when required fields are filled and we have a destination
+      if (!data.no || !data.date || !data.to || data.items.length === 0) {
+        return;
+      }
+
+      const challanId = currentChallanId || Date.now().toString();
+      const usedNumbers = readStorage('used', {});
+      if (usedNumbers[data.no] && usedNumbers[data.no] !== challanId) {
+        return;
+      }
+
+      const jsonText = JSON.stringify({ ...data, id: challanId, company: FACTORY }, null, 1);
+      const suggestedFileName = 'Challan ' + data.no.replace(/[^\w-]/g, '-') + '.json';
+
+      try {
+        if (window.desktopAPI && (desktopFilePath || hasDefaultFolder)) {
+          const result = await window.desktopAPI.saveChallan({
+            filePath: desktopFilePath,
+            suggestedName: suggestedFileName,
+            content: jsonText
+          });
+          if (result.canceled) {
+            return;
+          }
+          desktopFilePath = result.filePath;
+          if (result.folder) {
+            getEl('folderText').textContent = 'Save folder: ' + result.folder;
+          }
+          for (const oldNo in usedNumbers) {
+            if (usedNumbers[oldNo] === challanId) {
+              delete usedNumbers[oldNo];
+            }
+          }
+          usedNumbers[data.no] = challanId;
+          writeStorage('used', usedNumbers);
+          currentChallanId = challanId;
+          hasUnsavedChanges = false;
+          localStorage.removeItem('draft');
+          showMessage('Auto-saved to ' + result.fileName);
+        } else if (fileHandle) {
+          const writable = await fileHandle.createWritable();
+          await writable.write(jsonText);
+          await writable.close();
+          currentChallanId = challanId;
+          hasUnsavedChanges = false;
+          localStorage.removeItem('draft');
+          showMessage('Auto-saved to ' + fileHandle.name);
+        }
+      } catch (error) {
+        // Ignore silent auto-save errors so typing is never interrupted
+      }
+    }
+
+    // Wait 800ms after the last keystroke before running auto-save
+    function scheduleAutoSave() {
+      clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(runAutoSave, 800);
+    }
+
     // Parse a loaded JSON file and populate the form in locked mode
-    function loadChallanText(jsonText, handle) {
+    function loadChallanText(jsonText, handle, diskPath) {
       try {
         const data = JSON.parse(jsonText);
         if (!data.no || !Array.isArray(data.items)) {
@@ -891,6 +1114,7 @@
         fillFormData(data);
         currentChallanId = data.id;
         fileHandle = handle;
+        desktopFilePath = diskPath || null;
         hasUnsavedChanges = false;
         armedAction = '';
         setFormLocked(true);
@@ -900,13 +1124,22 @@
       }
     }
 
-    // Open a saved challan file using File System Access API (or file input fallback)
+    // Open a saved challan file using Windows desktop dialog or browser File System Access API
     async function openChallanFile() {
       if (!confirmDiscardIfDirty('Open')) {
         return;
       }
 
       try {
+        // If running inside the Windows desktop app, open using native Windows dialog
+        if (window.desktopAPI) {
+          const result = await window.desktopAPI.openChallan();
+          if (!result.canceled) {
+            loadChallanText(result.content, null, result.filePath);
+          }
+          return;
+        }
+
         if (!window.showOpenFilePicker) {
           throw new Error('File System Access API not available');
         }
@@ -917,7 +1150,7 @@
         const handle = picked[0];
         const file = await handle.getFile();
         const text = await file.text();
-        loadChallanText(text, handle);
+        loadChallanText(text, handle, null);
       } catch (error) {
         // If user canceled, do nothing; otherwise trigger the fallback file input
         if (error.name !== 'AbortError') {
@@ -960,15 +1193,15 @@
       const itemRowsHtml = data.items
         .map(function (item, index) {
           const bagBreakdown = item.bags && item.per
-            ? escapeHtml(item.bags) + ' Ã— ' + escapeHtml(item.per) + ' = '
+            ? escapeHtml(item.bags) + ' &times; ' + escapeHtml(item.per) + ' = '
             : '';
           return (
             '<tr>' +
             '<td>' + (index + 1) + '</td>' +
             '<td>' + escapeHtml(item.desc) + '</td>' +
             '<td>' + escapeHtml(item.hsn) + '</td>' +
-            '<td>' + bagBreakdown + escapeHtml(item.qty) + ' ' + escapeHtml(item.unit) + '</td>' +
-            '<td>' + escapeHtml(item.value) + '</td>' +
+            '<td>' + bagBreakdown + escapeHtml(item.qty) + '</td>' +
+            '<td>' + escapeHtml(item.value || '') + '</td>' +
             '<td>' + escapeHtml(item.rem) + '</td>' +
             '</tr>'
           );
@@ -1010,7 +1243,7 @@
               '<span>P.O. No: ' + escapeHtml(data.po) + '</span>' +
               '<span>Date: ' + formatDateDMY(data.podate) + '</span>' +
               '<span>Vehicle No: ' + escapeHtml(data.vehicle) + '</span>' +
-              '<span>Date:</span>' +
+              '<span></span>' +
             '</div>' +
           '</div>' +
           '<table>' +
@@ -1047,13 +1280,15 @@
     getEl('addRowBtn').onclick = function () {
       addMaterialRow({});
       hasUnsavedChanges = true;
+      scheduleAutoSave();
     };
 
-    // Any typing inside the form marks unsaved changes and clears previous warnings
+    // Any typing inside the form marks unsaved changes, clears previous warnings, and schedules auto-save
     getEl('challanForm').addEventListener('input', function () {
       hasUnsavedChanges = true;
       armedAction = '';
       showMessage('');
+      scheduleAutoSave();
     });
 
     // "New" button starts a blank challan (after checking for unsaved changes)
@@ -1109,6 +1344,25 @@
       }
     };
 
+    // "Save PDF" button saves an A4 PDF directly in desktop mode (or opens Print -> Save as PDF in browser)
+    getEl('savePdfBtn').onclick = async function () {
+      if (!renderPrintArea()) {
+        return;
+      }
+      if (window.desktopAPI && window.desktopAPI.savePDF) {
+        const challanNo = getEl('no').value.trim().replace(/[^\w-]/g, '-') || '1';
+        const result = await window.desktopAPI.savePDF({
+          suggestedName: 'Challan ' + challanNo + '.pdf'
+        });
+        if (!result.canceled) {
+          showMessage('Saved PDF to ' + result.filePath);
+        }
+        return;
+      }
+      showMessage('Choose "Save as PDF" in the print window.');
+      window.print();
+    };
+
     // Warn the user before closing the tab if there are unsaved changes
     window.onbeforeunload = function (event) {
       if (hasUnsavedChanges) {
@@ -1117,6 +1371,25 @@
     };
 
     // --- Run on page load ---
+
+    // If running inside the Windows desktop app, show the Save folder bar and load the remembered folder
+    if (window.desktopAPI) {
+      getEl('folderBar').classList.add('show');
+      window.desktopAPI.getSaveFolder().then(function (folder) {
+        if (folder) {
+          hasDefaultFolder = true;
+          getEl('folderText').textContent = 'Save folder: ' + folder;
+        }
+      });
+      getEl('chooseFolderBtn').onclick = async function () {
+        const chosen = await window.desktopAPI.chooseSaveFolder();
+        if (chosen) {
+          hasDefaultFolder = true;
+          getEl('folderText').textContent = 'Save folder: ' + chosen;
+          showMessage('Save folder set to ' + chosen);
+        }
+      };
+    }
 
     // Start with a fresh challan ready to fill out
     startNewChallan();
