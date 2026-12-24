@@ -4,6 +4,9 @@ const { app, BrowserWindow, dialog, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
+// Prevent Windows GPU compositing from hiding the mouse cursor over input boxes
+app.disableHardwareAcceleration();
+
 // Keep a reference to the main application window
 let mainWindow = null;
 
