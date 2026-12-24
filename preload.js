@@ -38,9 +38,9 @@ contextBridge.exposeInMainWorld('desktopAPI', {
     return ipcRenderer.invoke('delete-challan', payload);
   },
 
-  // Export filtered challans to a CSV file for Excel
-  exportCSV: function (payload) {
-    return ipcRenderer.invoke('export-csv', payload);
+  // Export filtered challans to a formatted .xlsx Excel file
+  exportExcel: function (payload) {
+    return ipcRenderer.invoke('export-excel', payload);
   },
 
   // Check if the app was launched by double-clicking a .challan file

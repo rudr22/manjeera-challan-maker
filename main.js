@@ -3,6 +3,8 @@ const { app, BrowserWindow, dialog, ipcMain } = require('electron');
 // Import Node.js path and file system helpers
 const path = require('path');
 const fs = require('fs');
+// Import ExcelJS to generate properly formatted .xlsx Excel workbooks
+const ExcelJS = require('exceljs');
 
 // Prevent Windows GPU compositing from hiding the mouse cursor over input boxes
 app.disableHardwareAcceleration();
@@ -545,25 +547,64 @@ ipcMain.handle('delete-challan', async function (event, payload) {
   };
 });
 
-// Export the filtered challan list to a CSV file for Excel
-ipcMain.handle('export-csv', async function (event, payload) {
+// Export the filtered challan list to a formatted .xlsx Excel workbook
+ipcMain.handle('export-excel', async function (event, payload) {
   const settings = readSettings();
   const defaultPath = settings.saveFolder && fs.existsSync(settings.saveFolder)
     ? path.join(settings.saveFolder, payload.suggestedName)
     : payload.suggestedName;
 
   const result = await dialog.showSaveDialog(mainWindow, {
-    title: 'Export Challans to CSV (Excel)',
+    title: 'Export Challans to Excel',
     defaultPath: defaultPath,
-    filters: [{ name: 'CSV Files', extensions: ['csv'] }]
+    filters: [{ name: 'Excel Workbook', extensions: ['xlsx'] }]
   });
 
   if (result.canceled || !result.filePath) {
     return { canceled: true };
   }
 
-  // Write UTF-8 with BOM so Excel opens special characters cleanly
-  fs.writeFileSync(result.filePath, '\uFEFF' + payload.content, 'utf8');
+  const workbook = new ExcelJS.Workbook();
+  const safeSheetName = String(payload.sheetName || 'Challans').replace(/[\\/*?:[\]]/g, '').slice(0, 31) || 'Challans';
+  const sheet = workbook.addWorksheet(safeSheetName, {
+    views: [{ state: 'frozen', ySplit: 1 }]
+  });
+
+  sheet.columns = [
+    { header: 'D.C. No.', key: 'no', width: 12 },
+    { header: 'Date', key: 'date', width: 14 },
+    { header: 'Company', key: 'to', width: 26 },
+    { header: 'Address', key: 'toaddr', width: 30 },
+    { header: 'GSTIN', key: 'togst', width: 19 },
+    { header: 'P.O. No.', key: 'po', width: 15 },
+    { header: 'P.O. Date', key: 'podate', width: 14 },
+    { header: 'Vehicle No.', key: 'vehicle', width: 16 },
+    { header: 'Purpose', key: 'purpose', width: 34 },
+    { header: 'Total Qty', key: 'total', width: 13 },
+    { header: 'Items', key: 'items', width: 42 }
+  ];
+
+  // Style header row
+  const headerRow = sheet.getRow(1);
+  headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
+  headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1B5E7A' } };
+  headerRow.alignment = { vertical: 'middle', horizontal: 'left' };
+  headerRow.height = 24;
+
+  (payload.rows || []).forEach(function (r) {
+    const row = sheet.addRow(r);
+    row.alignment = { vertical: 'top', wrapText: true };
+    row.eachCell(function (cell) {
+      cell.border = {
+        top: { style: 'thin', color: { argb: 'FFD9E2EC' } },
+        left: { style: 'thin', color: { argb: 'FFD9E2EC' } },
+        bottom: { style: 'thin', color: { argb: 'FFD9E2EC' } },
+        right: { style: 'thin', color: { argb: 'FFD9E2EC' } }
+      };
+    });
+  });
+
+  await workbook.xlsx.writeFile(result.filePath);
   return {
     canceled: false,
     filePath: result.filePath,
