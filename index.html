@@ -713,23 +713,23 @@
         <div class="formRows">
           <!-- Row 1: D.C. No. and Date -->
           <div class="row2">
-            <label>D.C. No.<input id="no" maxlength="16"></label>
-            <label>Date<input id="date" type="date"></label>
+            <label>D.C. No.<input id="no" maxlength="16" autocomplete="off"></label>
+            <label>Date<input id="date" type="date" autocomplete="off"></label>
           </div>
           <!-- Row 2: To (M/s.), Their address, and Their GSTIN -->
           <div class="row3">
-            <label>To (M/s.)<input id="to" list="receiverList" autocomplete="off"><datalist id="receiverList"></datalist></label>
-            <label>Their address<input id="toaddr"></label>
-            <label>Their GSTIN<input id="togst"></label>
+            <label>To (M/s.)<input id="to" autocomplete="off"></label>
+            <label>Their address<input id="toaddr" autocomplete="off"></label>
+            <label>Their GSTIN<input id="togst" autocomplete="off"></label>
           </div>
           <!-- Row 3: P.O. No. and P.O. date -->
           <div class="row2">
-            <label>P.O. No.<input id="po"></label>
-            <label>P.O. date<input id="podate" type="date"></label>
+            <label>P.O. No.<input id="po" autocomplete="off"></label>
+            <label>P.O. date<input id="podate" type="date" autocomplete="off"></label>
           </div>
           <!-- Row 4: Vehicle No. and Purpose -->
           <div class="row2">
-            <label>Vehicle No.<input id="vehicle"></label>
+            <label>Vehicle No.<input id="vehicle" autocomplete="off"></label>
             <label>Purpose
               <select id="purpose">
                 <option>Not for sale. Sent for job work only.</option>
@@ -984,7 +984,7 @@
       // Build one <td><input></td> cell for each column in ITEM_KEYS
       ITEM_KEYS.forEach(function (key) {
         const numberAttrs = NUMERIC_KEYS.includes(key) ? 'type="number" step="any" min="0"' : '';
-        cellsHtml += '<td><input data-key="' + key + '" ' + numberAttrs + '></td>';
+        cellsHtml += '<td><input data-key="' + key + '" autocomplete="off" ' + numberAttrs + '></td>';
       });
       // Add a clear Remove button in the last column
       cellsHtml += '<td><button type="button" class="removeBtn" title="Remove row">Remove</button></td>';
@@ -1137,54 +1137,6 @@
       setFormLocked(false);
     }
 
-    // Save or update a receiver in the saved receiver directory (localStorage)
-    function rememberReceiver(name, address, gstin) {
-      const cleanName = String(name || '').trim();
-      if (!cleanName) {
-        return;
-      }
-      const directory = readStorage('receivers', {});
-      directory[cleanName.toLowerCase()] = {
-        name: cleanName,
-        address: String(address || '').trim(),
-        gstin: String(gstin || '').trim()
-      };
-      writeStorage('receivers', directory);
-      refreshReceiverDatalist();
-    }
-
-    // Populate the <datalist> dropdown with all remembered company names
-    function refreshReceiverDatalist() {
-      const directory = readStorage('receivers', {});
-      const list = getEl('receiverList');
-      list.innerHTML = '';
-      Object.values(directory)
-        .sort(function (a, b) { return a.name.localeCompare(b.name); })
-        .forEach(function (entry) {
-          const opt = document.createElement('option');
-          opt.value = entry.name;
-          list.appendChild(opt);
-        });
-    }
-
-    // Auto-fill Their address and Their GSTIN when a remembered company is picked in To (M/s.)
-    function tryAutoFillReceiver() {
-      const nameVal = getEl('to').value.trim().toLowerCase();
-      if (!nameVal) {
-        return;
-      }
-      const directory = readStorage('receivers', {});
-      const match = directory[nameVal];
-      if (match) {
-        if (match.address) {
-          getEl('toaddr').value = match.address;
-        }
-        if (match.gstin) {
-          getEl('togst').value = match.gstin;
-        }
-      }
-    }
-
     // Validate required fields before saving, previewing, or printing
     function validateChallan() {
       const data = readFormData();
@@ -1247,7 +1199,6 @@
           hasUnsavedChanges = false;
           armedAction = '';
           localStorage.removeItem('draft');
-          rememberReceiver(data.to, data.toaddr, data.togst);
           setFormLocked(true);
           showMessage(statusNote);
           await refreshMonthList(result.monthKey);
@@ -1303,7 +1254,6 @@
       hasUnsavedChanges = false;
       armedAction = '';
       localStorage.removeItem('draft');
-      rememberReceiver(data.to, data.toaddr, data.togst);
       setFormLocked(true);
       showMessage(statusNote);
     }
@@ -1571,12 +1521,6 @@
       monthDropdown.value = desiredMonth;
 
       currentMonthChallans = res.challans || [];
-      // Learn receivers from saved challans so auto-complete stays populated
-      currentMonthChallans.forEach(function (c) {
-        if (c && c.to) {
-          rememberReceiver(c.to, c.toaddr, c.togst);
-        }
-      });
       renderChallanList();
 
       if (res.error) {
@@ -1869,10 +1813,6 @@
       refreshMonthList(getTodayDate().slice(0, 7));
     };
 
-    // Auto-fill receiver address & GSTIN when a saved company is selected or typed
-    getEl('to').addEventListener('change', tryAutoFillReceiver);
-    getEl('to').addEventListener('input', tryAutoFillReceiver);
-
     // Export the currently filtered challans to a CSV file for Excel
     getEl('exportCsvBtn').onclick = async function () {
       const list = getFilteredChallans();
@@ -1927,8 +1867,6 @@
       link.click();
       showMessage('Downloaded ' + suggestedName);
     };
-
-    refreshReceiverDatalist();
 
     // Import old single-challan .json files into the monthly files
     getEl('importBtn').onclick = async function () {
