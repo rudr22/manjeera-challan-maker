@@ -292,6 +292,77 @@
       display: flex;
     }
 
+    /* Saved Challans browser section above the form */
+    .listControls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    /* Month dropdown inside Saved Challans */
+    .listControls select {
+      width: auto;
+      min-width: 175px;
+      margin-top: 0;
+    }
+
+    /* Search box inside Saved Challans */
+    .listControls input {
+      flex: 1;
+      min-width: 200px;
+      margin-top: 0;
+    }
+
+    /* Scrollable list container for monthly challans */
+    .challanListWrap {
+      max-height: 190px;
+      overflow-y: auto;
+      border: 1px solid #dde4ee;
+      border-radius: 6px;
+    }
+
+    /* Table inside the Saved Challans list */
+    #challanListTable th {
+      position: sticky;
+      top: 0;
+      background: #f4f7fb;
+      font-size: 12px;
+      color: #46566b;
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid #dde4ee;
+    }
+
+    /* Clickable challan rows */
+    #challanListTable td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #edf1f6;
+      font-size: 14px;
+    }
+
+    #challanListTable tbody tr {
+      cursor: pointer;
+    }
+
+    #challanListTable tbody tr:hover {
+      background: #eef4fb;
+    }
+
+    #challanListTable tbody tr.active {
+      background: #dceaf7;
+      font-weight: 600;
+    }
+
+    /* Empty-state text when no challans match */
+    .emptyList {
+      padding: 14px;
+      text-align: center;
+      color: #6b7a8c;
+      font-size: 13px;
+    }
+
     /* Hide the print/preview area by default on screen */
     #printArea {
       display: none;
@@ -523,6 +594,29 @@
       </div>
     </header>
 
+    <!-- Saved Challans list: month selector, search, and clickable challans -->
+    <section id="savedSection">
+      <h2>Saved challans</h2>
+      <div class="listControls">
+        <select id="monthSelect" title="Select month"></select>
+        <input id="searchBox" type="search" placeholder="Search by D.C. No., company, or vehicle...">
+        <button type="button" id="importBtn">Import old files</button>
+      </div>
+      <div class="challanListWrap">
+        <table id="challanListTable">
+          <thead>
+            <tr>
+              <th>D.C. No.</th>
+              <th>Date</th>
+              <th>Company (M/s.)</th>
+              <th>Vehicle No.</th>
+            </tr>
+          </thead>
+          <tbody id="challanListBody"></tbody>
+        </table>
+      </div>
+    </section>
+
     <!-- Fieldset wraps all inputs so we can lock/unlock the whole form at once -->
     <fieldset id="challanForm">
 
@@ -663,8 +757,14 @@
     // Track the saved file handle so later saves overwrite the same file (browser mode)
     let fileHandle = null;
 
-    // Track the saved file path on disk (Windows desktop app mode)
+    // Track the saved file path on disk (browser single-file mode only)
     let desktopFilePath = null;
+
+    // Track which month ("YYYY-MM") the currently loaded challan belongs to
+    let loadedMonthKey = null;
+
+    // Cache the challans of the currently selected month for instant search filtering
+    let currentMonthChallans = [];
 
     // Track whether a default save folder has been chosen in desktop mode
     let hasDefaultFolder = false;
@@ -902,9 +1002,11 @@
     function startNewChallan() {
       fileHandle = null;
       desktopFilePath = null;
+      loadedMonthKey = null;
       currentChallanId = null;
       hasUnsavedChanges = false;
       armedAction = '';
+      renderChallanList();
 
       // Find the highest trailing number across used D.C. numbers (supports "241" or "MP-241")
       const usedNumbers = readStorage('used', {});
@@ -963,22 +1065,36 @@
       let statusNote = '';
 
       try {
-        // If running inside the Windows desktop app, save directly to disk (C:\, D:\, etc.)
+        // If running inside the Windows desktop app, save into the date's monthly file
         if (window.desktopAPI) {
-          const result = await window.desktopAPI.saveChallan({
-            filePath: desktopFilePath,
-            suggestedName: suggestedFileName,
-            content: jsonText
+          const result = await window.desktopAPI.saveChallanMonthly({
+            challan: { ...data, company: FACTORY },
+            previousMonthKey: loadedMonthKey
           });
           if (result.canceled) {
             return;
           }
-          desktopFilePath = result.filePath;
+          if (result.error) {
+            showMessage(result.error);
+            return;
+          }
           hasDefaultFolder = true;
+          loadedMonthKey = result.monthKey;
+          if (result.usedNumbers) {
+            writeStorage('used', result.usedNumbers);
+          }
           if (result.folder) {
             getEl('folderText').textContent = 'Save folder: ' + result.folder;
           }
-          statusNote = 'Saved to ' + result.filePath;
+          statusNote = 'Saved in ' + result.fileName;
+          currentChallanId = data.id;
+          hasUnsavedChanges = false;
+          armedAction = '';
+          localStorage.removeItem('draft');
+          setFormLocked(true);
+          showMessage(statusNote);
+          await refreshMonthList(result.monthKey);
+          return;
         } else {
           // Browser mode: check if the browser supports the File System Access API
           if (!window.showSaveFilePicker) {
@@ -1059,30 +1175,26 @@
       const suggestedFileName = 'Challan ' + data.no.replace(/[^\w-]/g, '-') + '.json';
 
       try {
-        if (window.desktopAPI && (desktopFilePath || hasDefaultFolder)) {
-          const result = await window.desktopAPI.saveChallan({
-            filePath: desktopFilePath,
-            suggestedName: suggestedFileName,
-            content: jsonText
+        if (window.desktopAPI && hasDefaultFolder) {
+          const result = await window.desktopAPI.saveChallanMonthly({
+            challan: { ...data, id: challanId, company: FACTORY },
+            previousMonthKey: loadedMonthKey
           });
-          if (result.canceled) {
+          if (result.canceled || result.error) {
             return;
           }
-          desktopFilePath = result.filePath;
+          loadedMonthKey = result.monthKey;
+          if (result.usedNumbers) {
+            writeStorage('used', result.usedNumbers);
+          }
           if (result.folder) {
             getEl('folderText').textContent = 'Save folder: ' + result.folder;
           }
-          for (const oldNo in usedNumbers) {
-            if (usedNumbers[oldNo] === challanId) {
-              delete usedNumbers[oldNo];
-            }
-          }
-          usedNumbers[data.no] = challanId;
-          writeStorage('used', usedNumbers);
           currentChallanId = challanId;
           hasUnsavedChanges = false;
           localStorage.removeItem('draft');
-          showMessage('Auto-saved to ' + result.fileName);
+          showMessage('Auto-saved in ' + result.fileName);
+          await refreshMonthList(result.monthKey);
         } else if (fileHandle) {
           const writable = await fileHandle.createWritable();
           await writable.write(jsonText);
@@ -1124,22 +1236,121 @@
       }
     }
 
-    // Open a saved challan file using Windows desktop dialog or browser File System Access API
+    // Format YYYY-MM into readable text like "December 2026"
+    function formatMonthLabel(monthKey) {
+      const monthNames = [
+        'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'
+      ];
+      const parts = String(monthKey || '').split('-');
+      const idx = parseInt(parts[1], 10) - 1;
+      return (monthNames[idx] || parts[1]) + ' ' + parts[0];
+    }
+
+    // Render the filtered list of challans for the selected month
+    function renderChallanList() {
+      const tbody = getEl('challanListBody');
+      const query = getEl('searchBox').value.trim().toLowerCase();
+      tbody.innerHTML = '';
+
+      const filtered = currentMonthChallans.filter(function (c) {
+        if (!query) {
+          return true;
+        }
+        return (
+          String(c.no || '').toLowerCase().includes(query) ||
+          String(c.to || '').toLowerCase().includes(query) ||
+          String(c.vehicle || '').toLowerCase().includes(query)
+        );
+      });
+
+      if (filtered.length === 0) {
+        const emptyRow = document.createElement('tr');
+        emptyRow.innerHTML = '<td colspan="4" class="emptyList">' +
+          (hasDefaultFolder ? 'No challans found for this month.' : 'Choose a save folder (or save your first challan) to see monthly challans here.') +
+          '</td>';
+        tbody.appendChild(emptyRow);
+        return;
+      }
+
+      filtered.forEach(function (challan) {
+        const tr = document.createElement('tr');
+        if (challan.id && challan.id === currentChallanId) {
+          tr.classList.add('active');
+        }
+        tr.innerHTML =
+          '<td><b>' + escapeHtml(challan.no) + '</b></td>' +
+          '<td>' + formatDateDMY(challan.date) + '</td>' +
+          '<td>' + escapeHtml(challan.to) + '</td>' +
+          '<td>' + escapeHtml(challan.vehicle || '') + '</td>';
+
+        tr.onclick = function () {
+          if (!confirmDiscardIfDirty('Open')) {
+            return;
+          }
+          fillFormData(challan);
+          currentChallanId = challan.id;
+          loadedMonthKey = String(challan.date || '').slice(0, 7) || getEl('monthSelect').value;
+          hasUnsavedChanges = false;
+          armedAction = '';
+          setFormLocked(true);
+          renderChallanList();
+          showMessage('Opened challan ' + challan.no + '. Press Edit to change it.');
+        };
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Load a month's challans and available months from disk
+    async function refreshMonthList(preferredMonth) {
+      if (!window.desktopAPI) {
+        return;
+      }
+      const monthKey = preferredMonth || getEl('monthSelect').value || getTodayDate().slice(0, 7);
+      const res = await window.desktopAPI.listMonthChallans(monthKey);
+
+      if (res.folder) {
+        hasDefaultFolder = true;
+        getEl('folderText').textContent = 'Save folder: ' + res.folder;
+      }
+      if (res.usedNumbers) {
+        writeStorage('used', res.usedNumbers);
+      }
+
+      // Populate month selector dropdown
+      const select = getEl('monthSelect');
+      select.innerHTML = '';
+      (res.months || [monthKey]).forEach(function (m) {
+        const opt = document.createElement('option');
+        opt.value = m;
+        opt.textContent = formatMonthLabel(m);
+        select.appendChild(opt);
+      });
+      select.value = monthKey;
+
+      currentMonthChallans = res.challans || [];
+      renderChallanList();
+
+      if (res.error) {
+        showMessage(res.error);
+      }
+    }
+
+    // Open a saved challan file (desktop mode scrolls to the list / imports; browser mode opens file picker)
     async function openChallanFile() {
+      if (window.desktopAPI) {
+        getEl('savedSection').scrollIntoView({ behavior: 'smooth' });
+        getEl('searchBox').focus();
+        showMessage('Click any challan in the list above to open it, or click Import old files.');
+        return;
+      }
+
       if (!confirmDiscardIfDirty('Open')) {
         return;
       }
 
       try {
-        // If running inside the Windows desktop app, open using native Windows dialog
-        if (window.desktopAPI) {
-          const result = await window.desktopAPI.openChallan();
-          if (!result.canceled) {
-            loadChallanText(result.content, null, result.filePath);
-          }
-          return;
-        }
-
         if (!window.showOpenFilePicker) {
           throw new Error('File System Access API not available');
         }
@@ -1365,27 +1576,56 @@
 
     // --- Run on page load ---
 
-    // If running inside the Windows desktop app, show the Save folder bar and load the remembered folder
+    // Filter the Saved Challans list as the user types in the search box
+    getEl('searchBox').addEventListener('input', renderChallanList);
+
+    // Reload challans when a different month is selected
+    getEl('monthSelect').addEventListener('change', function () {
+      refreshMonthList(getEl('monthSelect').value);
+    });
+
+    // Import old single-challan .json files into the monthly files
+    getEl('importBtn').onclick = async function () {
+      if (!window.desktopAPI) {
+        showMessage('Import is available in the Windows desktop app.');
+        return;
+      }
+      const res = await window.desktopAPI.importOldChallans();
+      if (res.canceled) {
+        return;
+      }
+      hasDefaultFolder = true;
+      if (res.folder) {
+        getEl('folderText').textContent = 'Save folder: ' + res.folder;
+      }
+      if (res.usedNumbers) {
+        writeStorage('used', res.usedNumbers);
+      }
+      await refreshMonthList(getEl('monthSelect').value);
+      startNewChallan();
+      showMessage('Imported ' + res.importedCount + ' challan(s)' + (res.skippedCount ? ' (' + res.skippedCount + ' skipped)' : '') + '.');
+    };
+
+    // If running inside the Windows desktop app, show the Save folder bar and load the current month
     if (window.desktopAPI) {
       getEl('folderBar').classList.add('show');
-      window.desktopAPI.getSaveFolder().then(function (folder) {
-        if (folder) {
-          hasDefaultFolder = true;
-          getEl('folderText').textContent = 'Save folder: ' + folder;
-        }
-      });
       getEl('chooseFolderBtn').onclick = async function () {
         const chosen = await window.desktopAPI.chooseSaveFolder();
         if (chosen) {
           hasDefaultFolder = true;
           getEl('folderText').textContent = 'Save folder: ' + chosen;
+          await refreshMonthList(getEl('monthSelect').value);
+          startNewChallan();
           showMessage('Save folder set to ' + chosen);
         }
       };
+      refreshMonthList(getTodayDate().slice(0, 7)).then(function () {
+        startNewChallan();
+      });
+    } else {
+      getEl('savedSection').style.display = 'none';
+      startNewChallan();
     }
-
-    // Start with a fresh challan ready to fill out
-    startNewChallan();
   </script>
 </body>
 </html>

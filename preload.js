@@ -1,7 +1,7 @@
 // Import Electron's safe bridge tools
 const { contextBridge, ipcRenderer } = require('electron');
 
-// Expose a clean "desktopAPI" object to index.html so it can save/open files on Windows drives
+// Expose a clean "desktopAPI" object to index.html so it can save/open monthly files safely
 contextBridge.exposeInMainWorld('desktopAPI', {
   // Get the remembered default save folder (C:\..., D:\..., etc.)
   getSaveFolder: function () {
@@ -13,14 +13,19 @@ contextBridge.exposeInMainWorld('desktopAPI', {
     return ipcRenderer.invoke('choose-save-folder');
   },
 
-  // Save a challan to disk (overwrites existing filePath or saves into default folder / Save As)
-  saveChallan: function (payload) {
-    return ipcRenderer.invoke('save-challan', payload);
+  // Load challans for a given YYYY-MM month, plus available months and used D.C. numbers
+  listMonthChallans: function (monthKey) {
+    return ipcRenderer.invoke('list-month-challans', monthKey);
   },
 
-  // Open a saved challan file from disk
-  openChallan: function () {
-    return ipcRenderer.invoke('open-challan');
+  // Save or update a challan inside its date's monthly file
+  saveChallanMonthly: function (payload) {
+    return ipcRenderer.invoke('save-challan-monthly', payload);
+  },
+
+  // Import old single-challan .json files into their matching monthly files
+  importOldChallans: function () {
+    return ipcRenderer.invoke('import-old-challans');
   },
 
   // Export the current challan as an A4 PDF file
