@@ -1170,11 +1170,11 @@
       let statusNote = '';
 
       try {
-        // If running inside the Windows desktop app, save as <Month Year>/Challan <no>.challan
+        // If running inside the Windows desktop app, save into <Month Year>/Challans <Month Year>.challan
         if (window.desktopAPI) {
           const result = await window.desktopAPI.saveChallanMonthly({
             challan: { ...data, company: FACTORY },
-            previousFilePath: desktopFilePath
+            previousMonthKey: loadedMonthKey
           });
           if (result.canceled) {
             return;
@@ -1184,7 +1184,6 @@
             return;
           }
           hasDefaultFolder = true;
-          desktopFilePath = result.filePath || desktopFilePath;
           loadedMonthKey = result.monthKey;
           if (result.usedNumbersByMonth) {
             writeStorage('usedByMonth', result.usedNumbersByMonth);
@@ -1287,12 +1286,11 @@
         if (window.desktopAPI && hasDefaultFolder) {
           const result = await window.desktopAPI.saveChallanMonthly({
             challan: { ...data, id: challanId, company: FACTORY },
-            previousFilePath: desktopFilePath
+            previousMonthKey: loadedMonthKey
           });
           if (result.canceled || result.error) {
             return;
           }
-          desktopFilePath = result.filePath || desktopFilePath;
           loadedMonthKey = result.monthKey;
           if (result.usedNumbersByMonth) {
             writeStorage('usedByMonth', result.usedNumbersByMonth);
@@ -1422,13 +1420,15 @@
 
         tr.querySelector('.removeBtn').onclick = async function (event) {
           event.stopPropagation();
-          if (!window.desktopAPI || !window.desktopAPI.deleteChallan || !challan._filePath) {
-            showMessage('Only saved .challan files on disk can be deleted here.');
+          const challanMonth = String(challan.date || '').slice(0, 7) || getEl('monthSelect').value;
+          if (!window.desktopAPI || !window.desktopAPI.deleteChallan || !challanMonth || challanMonth === 'ALL') {
+            showMessage('Select a month to delete a saved challan.');
             return;
           }
           const res = await window.desktopAPI.deleteChallan({
-            filePath: challan._filePath,
-            no: challan.no
+            id: challan.id,
+            no: challan.no,
+            monthKey: challanMonth
           });
           if (res.canceled) {
             return;
@@ -1907,23 +1907,32 @@
           showMessage('Save folder set to ' + chosen);
         }
       };
-      // Load a challan opened from Windows File Explorer (double-clicked .challan file)
-      function openFromExternalResult(res) {
-        if (!res || res.error || !res.challan) {
+      // Load a monthly or single .challan file opened from Windows File Explorer
+      async function openFromExternalResult(res) {
+        if (!res || res.error) {
           if (res && res.error) {
             showMessage(res.error);
           }
           return;
         }
-        fillFormData(res.challan);
-        currentChallanId = res.challan.id || res.challan.no;
-        desktopFilePath = res.filePath || null;
-        loadedMonthKey = String(res.challan.date || '').slice(0, 7) || getTodayDate().slice(0, 7);
-        hasUnsavedChanges = false;
-        armedAction = '';
-        setFormLocked(true);
-        renderChallanList();
-        showMessage('Opened challan ' + res.challan.no + '. Press Edit to change it.');
+        if (res.type === 'monthly') {
+          await refreshMonthList(res.monthKey);
+          currentMonthChallans = res.challans || currentMonthChallans;
+          renderChallanList();
+          startNewChallan();
+          showMessage('Opened ' + formatMonthLabel(res.monthKey) + ' challans.');
+          return;
+        }
+        if (res.challan) {
+          fillFormData(res.challan);
+          currentChallanId = res.challan.id || res.challan.no;
+          loadedMonthKey = String(res.challan.date || '').slice(0, 7) || getTodayDate().slice(0, 7);
+          hasUnsavedChanges = false;
+          armedAction = '';
+          setFormLocked(true);
+          renderChallanList();
+          showMessage('Opened challan ' + res.challan.no + '. Press Edit to change it.');
+        }
       }
 
       window.desktopAPI.onOpenExternalChallan(openFromExternalResult);
