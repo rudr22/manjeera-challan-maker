@@ -1,0 +1,36 @@
+<svg viewBox="0 0 120 100" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="ringG" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1d5b96"/>
+      <stop offset="100%" stop-color="#114070"/>
+    </linearGradient>
+    <linearGradient id="mLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#123d6e"/>
+      <stop offset="100%" stop-color="#1f6db5"/>
+    </linearGradient>
+    <linearGradient id="mRight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2a86cf"/>
+      <stop offset="100%" stop-color="#134e89"/>
+    </linearGradient>
+    <linearGradient id="pipeBody" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#8bd0f5"/>
+      <stop offset="35%" stop-color="#2277be"/>
+      <stop offset="100%" stop-color="#0f3968"/>
+    </linearGradient>
+    <linearGradient id="waveG" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1d6cb3"/>
+      <stop offset="100%" stop-color="#114070"/>
+    </linearGradient>
+  </defs>
+  <path d="M 22 65 A 40 40 0 1 1 97 56" fill="none" stroke="url(#ringG)" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M 32 64 L 32 23 L 60 46 L 60 61 L 41 44 L 41 64 Z" fill="url(#mLeft)"/>
+  <path d="M 60 46 L 87 23 L 87 56 L 78 58 L 78 44 L 60 61 Z" fill="url(#mRight)"/>
+  <path d="M 50 70 L 96 47 L 103 63 L 58 76 Z" fill="url(#pipeBody)"/>
+  <ellipse cx="99.5" cy="55" rx="6.5" ry="9" transform="rotate(-14 99.5 55)" fill="#0d355e" stroke="#9be0ff" stroke-width="1.8"/>
+  <path d="M 58 76 L 86 67 L 89 79 L 62 82 Z" fill="url(#pipeBody)"/>
+  <ellipse cx="87.5" cy="73" rx="5.2" ry="7.2" transform="rotate(-10 87.5 73)" fill="#0d355e" stroke="#9be0ff" stroke-width="1.5"/>
+  <path d="M 86 73 L 100 70 L 102 80 L 88 82 Z" fill="url(#pipeBody)"/>
+  <ellipse cx="101" cy="75" rx="4.5" ry="6.2" transform="rotate(-10 101 75)" fill="#0d355e" stroke="#9be0ff" stroke-width="1.4"/>
+  <path d="M 6 76 C 32 58, 56 80, 96 81 C 74 88, 42 74, 6 76 Z" fill="url(#waveG)"/>
+  <path d="M 14 82 C 38 72, 60 88, 84 91 C 62 93, 36 82, 14 82 Z" fill="#5aaae0"/>
+</svg>
