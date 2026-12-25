@@ -26,15 +26,15 @@
       font-family: "Segoe UI", Arial, sans-serif;
       font-size: 15px;
       line-height: 1.5;
-      background: #f3f6fa;
+      background: #e3ebf3;
       color: #1e293b;
     }
 
-    /* Center the main form area and limit its maximum width */
+    /* Center the main form area and use space efficiently */
     main {
-      max-width: 1020px;
+      max-width: 1100px;
       margin: 0 auto;
-      padding: 22px;
+      padding: 14px 18px;
     }
 
     /* Subtle fade-in animation for new material rows and preview */
@@ -43,29 +43,47 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* Top app title bar with factory logo and name */
+    /* Top-left subtle brand header with theme toggle on the right */
     .appHeader {
       display: flex;
       align-items: center;
-      gap: 14px;
-      background: #fff;
-      border: 1px solid #e1e7ef;
-      border-radius: 12px;
-      padding: 14px 20px;
-      margin-bottom: 16px;
-      box-shadow: 0 2px 10px rgba(15, 35, 65, 0.04);
+      justify-content: space-between;
+      gap: 12px;
+      padding: 2px 4px;
+      margin-bottom: 12px;
     }
 
-    /* Size the logo inside the top app header */
+    /* Group logo and title on the left */
+    .brandGroup {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Pill-style theme toggle button at top-right */
+    #themeBtn {
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      color: #334155;
+    }
+
+    #themeBtn:hover:not(:disabled) {
+      background: #f1f5f9;
+    }
+
+    /* Size the logo cleanly at the top-left */
     .appHeader img {
-      width: 46px;
+      width: 52px;
       height: auto;
     }
 
     /* App title text */
     .appHeader h1 {
       margin: 0;
-      font-size: 20px;
+      font-size: 21px;
       color: #1b5e7a;
     }
 
@@ -77,23 +95,23 @@
       letter-spacing: 0.4px;
     }
 
-    /* Style each white card section with a soft border, gentle shadow, and rounded corners */
+    /* Style each white card section with a soft border, gentle shadow, and tight padding */
     section {
       background: #fff;
-      border: 1px solid #e1e7ef;
-      border-radius: 12px;
-      padding: 20px;
-      margin-bottom: 16px;
+      border: 1px solid #d6e0eb;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
       box-shadow: 0 2px 10px rgba(15, 35, 65, 0.04);
       transition: box-shadow 0.2s ease;
     }
 
     /* Style section headings with a clean divider */
     h2 {
-      font-size: 16px;
+      font-size: 15px;
       color: #1b5e7a;
-      margin: 0 0 14px 0;
-      padding-bottom: 8px;
+      margin: 0 0 10px 0;
+      padding-bottom: 6px;
       border-bottom: 1px solid #eef2f7;
     }
 
@@ -101,26 +119,33 @@
     .formRows {
       display: flex;
       flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Row 1: D.C. No., compact Date, P.O. No., compact P.O. date */
+    .row4Meta {
+      display: grid;
+      grid-template-columns: 1fr 165px 1fr 165px;
       gap: 12px;
     }
 
-    /* Two-column row (e.g. D.C. No + Date, P.O. No + P.O. date, Vehicle No + Purpose) */
-    .row2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
-    }
-
-    /* Three-column row (To, Their address, Their GSTIN) */
+    /* Row 2: To (M/s.), Their address, Their GSTIN */
     .row3 {
       display: grid;
-      grid-template-columns: 1.2fr 1.6fr 1fr;
-      gap: 14px;
+      grid-template-columns: 1.2fr 1.7fr 1fr;
+      gap: 12px;
+    }
+
+    /* Row 3: Vehicle No. and Purpose */
+    .row2 {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 12px;
     }
 
     /* Stack fields vertically on narrow screens */
-    @media (max-width: 700px) {
-      .row2, .row3 {
+    @media (max-width: 760px) {
+      .row2, .row3, .row4Meta {
         grid-template-columns: 1fr;
       }
     }
@@ -221,9 +246,17 @@
       margin-top: 0;
     }
 
+    /* Put + Add row and live total neatly on one line */
+    .materialFooter {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      gap: 12px;
+    }
+
     /* Style the live totals line shown under the material table */
     #liveTotals {
-      margin-top: 10px;
       font-size: 15px;
       font-weight: bold;
       color: #113a5d;
@@ -273,17 +306,54 @@
       transform: translateY(1px);
     }
 
-    /* Highlight primary action buttons (Save and Print) in soothing deep teal-navy */
+    /* Highlight primary action buttons (fallback) */
     button.main {
       background: #1b5e7a;
       border-color: #1b5e7a;
       color: #fff;
     }
 
-    /* Hover color for primary buttons */
-    button.main:hover:not(:disabled) {
-      background: #164c63;
-      border-color: #164c63;
+    /* Color-coded buttons for quick visual recognition */
+    #saveBtn { background: #1f7a4c; border-color: #1f7a4c; color: #fff; }
+    #saveBtn:hover:not(:disabled) { background: #18623d; border-color: #18623d; }
+
+    #printBtn { background: #1d5fa7; border-color: #1d5fa7; color: #fff; }
+    #printBtn:hover:not(:disabled) { background: #164c87; border-color: #164c87; }
+
+    #newBtn { background: #eef2f6; border-color: #cbd5e1; color: #334155; }
+    #newBtn:hover:not(:disabled) { background: #e2e8f0; border-color: #94a3b8; }
+
+    #openBtn { background: #eef2ff; border-color: #c7d2fe; color: #3730a3; }
+    #openBtn:hover:not(:disabled) { background: #e0e7ff; border-color: #a5b4fc; }
+
+    #editBtn { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+    #editBtn:hover:not(:disabled) { background: #fde68a; border-color: #fbbf24; }
+
+    #previewBtn { background: #e0f2fe; border-color: #bae6fd; color: #075985; }
+    #previewBtn:hover:not(:disabled) { background: #bae6fd; border-color: #7dd3fc; }
+
+    #savePdfBtn { background: #fff1f2; border-color: #fecdd3; color: #9f1239; }
+    #savePdfBtn:hover:not(:disabled) { background: #ffe4e6; border-color: #fda4af; }
+
+    #reportsBtn { background: #f3e8ff; border-color: #d8b4fe; color: #6b21a8; }
+    #reportsBtn:hover:not(:disabled) { background: #e9d5ff; border-color: #c084fc; }
+
+    #addRowBtn { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+    #addRowBtn:hover:not(:disabled) { background: #d1fae5; border-color: #6ee7b7; }
+
+    #exportExcelBtn { background: #ecfdf5; border-color: #bbf7d0; color: #166534; }
+    #exportExcelBtn:hover:not(:disabled) { background: #dcfce7; border-color: #86efac; }
+
+    #clearFiltersBtn, #importBtn, #chooseFolderBtn {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+      color: #475569;
+    }
+    #clearFiltersBtn:hover:not(:disabled),
+    #importBtn:hover:not(:disabled),
+    #chooseFolderBtn:hover:not(:disabled) {
+      background: #f1f5f9;
+      border-color: #94a3b8;
     }
 
     /* Dim disabled buttons so the user knows they cannot be clicked right now */
@@ -346,7 +416,83 @@
       display: flex;
     }
 
-    /* Saved Challans browser section above the form */
+    /* Reports panel at the bottom: smoothly hidden until Reports is clicked or a file is opened */
+    #savedSection {
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      padding-top: 0;
+      padding-bottom: 0;
+      margin-bottom: 0;
+      border-width: 0;
+      box-shadow: none;
+      transition: max-height 0.3s ease, opacity 0.25s ease, padding 0.25s ease, margin 0.25s ease, border-width 0.2s ease;
+    }
+
+    #savedSection.open {
+      max-height: 620px;
+      opacity: 1;
+      padding-top: 20px;
+      padding-bottom: 20px;
+      margin-bottom: 16px;
+      border-width: 1px;
+      box-shadow: 0 2px 10px rgba(15, 35, 65, 0.04);
+    }
+
+    /* Full-screen Reports mode when opening a monthly .challan file from Windows Explorer */
+    body.reportsOnly #challanForm,
+    body.reportsOnly #actionsSection {
+      display: none;
+    }
+
+    body.reportsOnly #savedSection {
+      max-height: none;
+      opacity: 1;
+      padding: 20px;
+      margin-bottom: 16px;
+      border-width: 1px;
+      box-shadow: 0 2px 10px rgba(15, 35, 65, 0.04);
+      transition: none;
+    }
+
+    body.reportsOnly .challanListWrap {
+      max-height: calc(100vh - 280px);
+      min-height: 320px;
+    }
+
+    .reportsHeader {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #eef2f7;
+    }
+
+    .reportsHeader h2 {
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    body.dark .reportsHeader {
+      border-bottom-color: #334155;
+    }
+
+    #backToChallanBtn {
+      display: none;
+      padding: 7px 14px;
+      font-size: 13px;
+      background: #ecfdf5;
+      border-color: #a7f3d0;
+      color: #065f46;
+    }
+
+    body.reportsOnly #backToChallanBtn {
+      display: inline-block;
+    }
+
+    /* Saved Challans browser section */
     .listControls {
       display: flex;
       flex-wrap: wrap;
@@ -377,7 +523,7 @@
 
     /* Scrollable list container for monthly challans */
     .challanListWrap {
-      max-height: 190px;
+      max-height: 260px;
       overflow-y: auto;
       border: 1px solid #dde4ee;
       border-radius: 6px;
@@ -433,13 +579,97 @@
       display: none;
     }
 
-    /* Show the print/preview area on screen when Preview is clicked */
+    /* Show the print/preview area on screen when Preview is clicked (always crisp white paper) */
     #printArea.show {
       display: block;
       max-width: 794px;
       margin: auto;
       padding: 8px;
+      color: #111;
       animation: fadeInSoft 0.2s ease-out;
+    }
+
+    /* Dark theme styles (keeps Preview/Print paper white) */
+    body.dark {
+      background: #0f172a;
+      color: #e2e8f0;
+    }
+
+    body.dark .appHeader h1 { color: #7dd3fc; }
+    body.dark .appHeader p { color: #94a3b8; }
+    body.dark #themeBtn {
+      background: #1e293b;
+      border-color: #334155;
+      color: #e2e8f0;
+    }
+    body.dark #themeBtn:hover:not(:disabled) { background: #334155; }
+
+    body.dark section {
+      background: #1e293b;
+      border-color: #334155;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    body.dark h2 {
+      color: #7dd3fc;
+      border-bottom-color: #334155;
+    }
+
+    body.dark label,
+    body.dark #items th,
+    body.dark #items td.sno {
+      color: #cbd5e1;
+    }
+
+    body.dark #liveTotals { color: #7dd3fc; }
+
+    body.dark input,
+    body.dark select,
+    body.dark textarea {
+      background: #0f172a;
+      border-color: #475569;
+      color: #f1f5f9;
+      caret-color: #7dd3fc;
+    }
+
+    body.dark input:hover:not(:disabled),
+    body.dark select:hover:not(:disabled) {
+      border-color: #64748b;
+    }
+
+    body.dark input:focus,
+    body.dark select:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+    }
+
+    body.dark fieldset:disabled input,
+    body.dark fieldset:disabled select {
+      background: #162032;
+      color: #94a3b8;
+    }
+
+    body.dark #folderBar {
+      border-top-color: #334155;
+      color: #cbd5e1;
+    }
+
+    body.dark .challanListWrap { border-color: #334155; }
+    body.dark #challanListTable th {
+      background: #0f172a;
+      color: #cbd5e1;
+      border-bottom-color: #334155;
+    }
+    body.dark #challanListTable td { border-bottom-color: #293548; }
+    body.dark #challanListTable tbody tr:nth-child(even) { background: #1a2436; }
+    body.dark #challanListTable tbody tr:hover { background: #26354d; }
+    body.dark #challanListTable tbody tr.active { background: #1e3a5f; }
+    body.dark .emptyList { color: #94a3b8; }
+
+    body.dark #msg {
+      background: #332b14;
+      border-color: #665320;
+      color: #fde68a;
     }
 
     /* Style the challan sheet inside the on-screen preview */
@@ -651,56 +881,17 @@
 <body>
   <!-- Main container holding the form and buttons -->
   <main>
-    <!-- Top app banner with Manjeera Pipes logo and title -->
+    <!-- Top-left subtle brand logo and title (no card box) + Theme toggle -->
     <header class="appHeader">
-      <img src="logo.png" alt="Manjeera Pipes Logo">
-      <div>
-        <h1>Delivery Challan Maker</h1>
-        <p>MANJEERA PIPES PRIVATE LIMITED</p>
+      <div class="brandGroup">
+        <img src="logo.png" alt="Manjeera Pipes Logo">
+        <div>
+          <h1>Delivery Challan Maker</h1>
+          <p>MANJEERA PIPES PRIVATE LIMITED</p>
+        </div>
       </div>
+      <button type="button" id="themeBtn">Dark mode</button>
     </header>
-
-    <!-- Saved Challans list: year, month, date range, search, and clickable challans -->
-    <section id="savedSection">
-      <h2>Saved challans</h2>
-      <div class="listControls">
-        <label>Year
-          <select id="yearSelect" title="Filter by year"></select>
-        </label>
-        <label>Month
-          <select id="monthSelect" title="Filter by month"></select>
-        </label>
-        <label>From date
-          <input id="fromDate" type="date" title="Filter from date">
-        </label>
-        <label>To date
-          <input id="toDate" type="date" title="Filter to date">
-        </label>
-      </div>
-      <div class="listControls">
-        <label style="flex:1;min-width:220px">Search (D.C. No., company/receiver, GSTIN, vehicle)
-          <input id="searchBox" type="search" placeholder="Type D.C. No., company name, GSTIN, or vehicle...">
-        </label>
-        <button type="button" id="clearFiltersBtn">Clear filters</button>
-        <button type="button" id="exportExcelBtn" title="Exports the challans currently shown in the list below">Export Excel</button>
-        <button type="button" id="importBtn">Import old files</button>
-      </div>
-      <div class="challanListWrap">
-        <table id="challanListTable">
-          <thead>
-            <tr>
-              <th>D.C. No.</th>
-              <th>Date</th>
-              <th>Company</th>
-              <th>GSTIN</th>
-              <th>Vehicle No.</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody id="challanListBody"></tbody>
-        </table>
-      </div>
-    </section>
 
     <!-- Fieldset wraps all inputs so we can lock/unlock the whole form at once -->
     <fieldset id="challanForm">
@@ -709,12 +900,14 @@
       <section>
         <!-- Section heading -->
         <h2>Challan details</h2>
-        <!-- Four clean rows for challan header fields -->
+        <!-- Three balanced rows for challan header fields -->
         <div class="formRows">
-          <!-- Row 1: D.C. No. and Date -->
-          <div class="row2">
+          <!-- Row 1: D.C. No., compact Date, P.O. No., compact P.O. date -->
+          <div class="row4Meta">
             <label>D.C. No.<input id="no" maxlength="16" autocomplete="off"></label>
             <label>Date<input id="date" type="date" autocomplete="off"></label>
+            <label>P.O. No.<input id="po" autocomplete="off"></label>
+            <label>P.O. date<input id="podate" type="date" autocomplete="off"></label>
           </div>
           <!-- Row 2: To (M/s.), Their address, and Their GSTIN -->
           <div class="row3">
@@ -722,12 +915,7 @@
             <label>Their address<input id="toaddr" autocomplete="off"></label>
             <label>Their GSTIN<input id="togst" autocomplete="off"></label>
           </div>
-          <!-- Row 3: P.O. No. and P.O. date -->
-          <div class="row2">
-            <label>P.O. No.<input id="po" autocomplete="off"></label>
-            <label>P.O. date<input id="podate" type="date" autocomplete="off"></label>
-          </div>
-          <!-- Row 4: Vehicle No. and Purpose -->
+          <!-- Row 3: Vehicle No. and Purpose -->
           <div class="row2">
             <label>Vehicle No.<input id="vehicle" autocomplete="off"></label>
             <label>Purpose
@@ -753,12 +941,12 @@
             <thead>
               <tr>
                 <th>S.No.</th>
-                <th style="width:30%">Description</th>
-                <th>HSN code</th>
-                <th>Quantity</th>
-                <th>Unit</th>
-                <th>Total</th>
-                <th>Remarks</th>
+                <th style="width:32%">Description</th>
+                <th style="width:12%">HSN code</th>
+                <th style="width:10%">Quantity</th>
+                <th style="width:10%">Unit</th>
+                <th style="width:11%">Total</th>
+                <th style="width:20%">Remarks</th>
                 <th></th>
               </tr>
             </thead>
@@ -766,31 +954,34 @@
             <tbody></tbody>
           </table>
         </div>
-        <!-- Live total shown right below the table -->
-        <div id="liveTotals">Total: -</div>
-        <!-- Button to add a new material row -->
-        <p><button type="button" id="addRowBtn">+ Add row</button></p>
+        <!-- Add row button and live total side by side -->
+        <div class="materialFooter">
+          <button type="button" id="addRowBtn">+ Add row</button>
+          <div id="liveTotals">Total: -</div>
+        </div>
       </section>
 
     </fieldset>
 
     <!-- Section 3: Action buttons bar -->
-    <section>
+    <section id="actionsSection">
       <div class="bar">
         <!-- Start a blank challan -->
         <button type="button" id="newBtn">New</button>
-        <!-- Save the current challan to a file -->
-        <button type="button" class="main" id="saveBtn">Save</button>
+        <!-- Save the current challan to a file (Ctrl+S) -->
+        <button type="button" class="main" id="saveBtn" title="Save (Ctrl+S)">Save</button>
         <!-- Open a previously saved challan file -->
         <button type="button" id="openBtn">Open</button>
         <!-- Unlock a saved/locked challan so it can be edited -->
         <button type="button" id="editBtn">Edit</button>
         <!-- Show or hide the A4 print preview on screen -->
         <button type="button" id="previewBtn">Preview</button>
-        <!-- Print one A4 copy of the challan -->
-        <button type="button" class="main" id="printBtn">Print</button>
+        <!-- Print one A4 copy of the challan (Ctrl+P) -->
+        <button type="button" class="main" id="printBtn" title="Print (Ctrl+P)">Print</button>
         <!-- Save the A4 challan directly as a PDF file -->
         <button type="button" id="savePdfBtn">Save PDF</button>
+        <!-- Toggle the Reports section at the bottom -->
+        <button type="button" id="reportsBtn">Reports</button>
         <!-- Hidden file picker used as a fallback if the browser lacks File System Access API -->
         <input type="file" id="fileInput" accept=".json" hidden>
       </div>
@@ -798,6 +989,51 @@
       <div id="folderBar">
         <span id="folderText">Save folder: Not chosen yet (Save will ask you)</span>
         <button type="button" id="chooseFolderBtn">Choose save folder</button>
+      </div>
+    </section>
+
+    <!-- Section 4: Reports (smoothly toggled below the buttons, or full-screen when opened from Explorer) -->
+    <section id="savedSection">
+      <div class="reportsHeader">
+        <h2>Reports</h2>
+        <button type="button" id="backToChallanBtn">+ New Challan</button>
+      </div>
+      <div class="listControls">
+        <label>Year
+          <select id="yearSelect" title="Filter by year"></select>
+        </label>
+        <label>Month
+          <select id="monthSelect" title="Filter by month"></select>
+        </label>
+        <label>From date
+          <input id="fromDate" type="date" title="Filter from date">
+        </label>
+        <label>To date
+          <input id="toDate" type="date" title="Filter to date">
+        </label>
+      </div>
+      <div class="listControls">
+        <label style="flex:1;min-width:220px">Search (D.C. No., company/receiver, GSTIN, vehicle)
+          <input id="searchBox" type="search" autocomplete="off" placeholder="Type D.C. No., company name, GSTIN, or vehicle...">
+        </label>
+        <button type="button" id="clearFiltersBtn">Clear filters</button>
+        <button type="button" id="exportExcelBtn" title="Exports the challans currently shown in the list below">Export Excel</button>
+        <button type="button" id="importBtn">Import old files</button>
+      </div>
+      <div class="challanListWrap">
+        <table id="challanListTable">
+          <thead>
+            <tr>
+              <th>D.C. No.</th>
+              <th>Date</th>
+              <th>Company</th>
+              <th>GSTIN</th>
+              <th>Vehicle No.</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="challanListBody"></tbody>
+        </table>
       </div>
     </section>
 
@@ -968,7 +1204,7 @@
       });
 
       const totalsText = formatUnitTotals(items);
-      getEl('liveTotals').textContent = totalsText ? 'Total: ' + totalsText : 'Total: -';
+      getEl('liveTotals').textContent = totalsText ? 'Total: ' + totalsText + ' kgs' : 'Total: -';
     }
 
     // Add one material row to the table (optionally pre-filled with existing rowData)
@@ -1093,14 +1329,14 @@
       return false;
     }
 
-    // Find the next D.C. No. for a specific month ("YYYY-MM"), starting at 1 for each new month
-    function getNextDcNoForMonth(monthKey) {
-      const usedByMonth = readStorage('usedByMonth', {});
-      const monthUsed = usedByMonth[monthKey] || {};
+    // Find the next D.C. No. for a specific year ("YYYY"), restarting at 1 each new year
+    function getNextDcNoForYear(yearKey) {
+      const usedByYear = readStorage('usedByYear', {});
+      const yearUsed = usedByYear[yearKey] || {};
       let bestNumber = 0;
       let nextNo = '1';
 
-      Object.keys(monthUsed).forEach(function (numStr) {
+      Object.keys(yearUsed).forEach(function (numStr) {
         const match = numStr.match(/^(.*?)(\d+)$/);
         if (match) {
           const prefix = match[1];
@@ -1117,7 +1353,7 @@
       return nextNo;
     }
 
-    // Reset the form for a brand-new challan with the next available D.C. No. for today's month
+    // Reset the form for a brand-new challan with the next available D.C. No. for today's year
     function startNewChallan() {
       fileHandle = null;
       desktopFilePath = null;
@@ -1129,7 +1365,7 @@
       renderChallanList();
 
       const todayStr = getTodayDate();
-      const nextNo = getNextDcNoForMonth(todayStr.slice(0, 7));
+      const nextNo = getNextDcNoForYear(todayStr.slice(0, 4));
 
       fillFormData({ no: nextNo, date: todayStr });
       setFormLocked(false);
@@ -1155,12 +1391,12 @@
       // Reuse existing challan ID or create a new timestamp ID
       data.id = currentChallanId || Date.now().toString();
 
-      // Check for duplicate D.C. No. within the same month
-      const saveMonthKey = data.date.slice(0, 7);
-      const usedByMonth = readStorage('usedByMonth', {});
-      const monthUsed = usedByMonth[saveMonthKey] || {};
-      if (monthUsed[data.no] && monthUsed[data.no] !== data.id) {
-        showMessage('D.C. No. ' + data.no + ' is already used in ' + formatMonthLabel(saveMonthKey) + '.');
+      // Check for duplicate D.C. No. within the same year
+      const saveYearKey = data.date.slice(0, 4);
+      const usedByYear = readStorage('usedByYear', {});
+      const yearUsed = usedByYear[saveYearKey] || {};
+      if (yearUsed[data.no] && yearUsed[data.no] !== data.id) {
+        showMessage('D.C. No. ' + data.no + ' is already used in ' + saveYearKey + '.');
         return;
       }
 
@@ -1170,7 +1406,7 @@
       let statusNote = '';
 
       try {
-        // If running inside the Windows desktop app, save into <Month Year>/Challans <Month Year>.challan
+        // If running inside the Windows desktop app, save into <Year>/<Month>/Challans <Month Year>.challan
         if (window.desktopAPI) {
           const result = await window.desktopAPI.saveChallanMonthly({
             challan: { ...data, company: FACTORY },
@@ -1185,8 +1421,8 @@
           }
           hasDefaultFolder = true;
           loadedMonthKey = result.monthKey;
-          if (result.usedNumbersByMonth) {
-            writeStorage('usedByMonth', result.usedNumbersByMonth);
+          if (result.usedNumbersByYear) {
+            writeStorage('usedByYear', result.usedNumbersByYear);
           }
           if (result.folder) {
             getEl('folderText').textContent = 'Save folder: ' + result.folder;
@@ -1236,15 +1472,15 @@
         statusNote = 'This window cannot choose a folder, so a download of ' + suggestedFileName + ' was started. Open the app in Chrome or Edge to choose a folder.';
       }
 
-      // Update the record of used D.C. numbers for this month (browser mode)
-      for (const oldNo in monthUsed) {
-        if (monthUsed[oldNo] === data.id) {
-          delete monthUsed[oldNo];
+      // Update the record of used D.C. numbers for this year (browser mode)
+      for (const oldNo in yearUsed) {
+        if (yearUsed[oldNo] === data.id) {
+          delete yearUsed[oldNo];
         }
       }
-      monthUsed[data.no] = data.id;
-      usedByMonth[saveMonthKey] = monthUsed;
-      writeStorage('usedByMonth', usedByMonth);
+      yearUsed[data.no] = data.id;
+      usedByYear[saveYearKey] = yearUsed;
+      writeStorage('usedByYear', usedByYear);
 
       // Mark as saved and lock the form
       currentChallanId = data.id;
@@ -1272,10 +1508,10 @@
       }
 
       const challanId = currentChallanId || Date.now().toString();
-      const autoMonthKey = data.date.slice(0, 7);
-      const usedByMonth = readStorage('usedByMonth', {});
-      const monthUsed = usedByMonth[autoMonthKey] || {};
-      if (monthUsed[data.no] && monthUsed[data.no] !== challanId) {
+      const autoYearKey = data.date.slice(0, 4);
+      const usedByYear = readStorage('usedByYear', {});
+      const yearUsed = usedByYear[autoYearKey] || {};
+      if (yearUsed[data.no] && yearUsed[data.no] !== challanId) {
         return;
       }
 
@@ -1292,8 +1528,8 @@
             return;
           }
           loadedMonthKey = result.monthKey;
-          if (result.usedNumbersByMonth) {
-            writeStorage('usedByMonth', result.usedNumbersByMonth);
+          if (result.usedNumbersByYear) {
+            writeStorage('usedByYear', result.usedNumbersByYear);
           }
           if (result.folder) {
             getEl('folderText').textContent = 'Save folder: ' + result.folder;
@@ -1437,8 +1673,8 @@
             showMessage(res.error);
             return;
           }
-          if (res.usedNumbersByMonth) {
-            writeStorage('usedByMonth', res.usedNumbersByMonth);
+          if (res.usedNumbersByYear) {
+            writeStorage('usedByYear', res.usedNumbersByYear);
           }
           if (currentChallanId === challan.id) {
             startNewChallan();
@@ -1451,6 +1687,10 @@
           if (!confirmDiscardIfDirty('Open')) {
             return;
           }
+          const wasReportsOnly = document.body.classList.contains('reportsOnly');
+          if (wasReportsOnly) {
+            setReportsOnlyMode(false);
+          }
           fillFormData(challan);
           currentChallanId = challan.id;
           desktopFilePath = challan._filePath || null;
@@ -1459,6 +1699,11 @@
           armedAction = '';
           setFormLocked(true);
           renderChallanList();
+          if (wasReportsOnly) {
+            window.scrollTo(0, 0);
+          } else {
+            getEl('challanForm').scrollIntoView({ behavior: 'smooth' });
+          }
           showMessage('Opened challan ' + challan.no + '. Press Edit to change it.');
         };
 
@@ -1484,8 +1729,8 @@
         hasDefaultFolder = true;
         getEl('folderText').textContent = 'Save folder: ' + res.folder;
       }
-      if (res.usedNumbersByMonth) {
-        writeStorage('usedByMonth', res.usedNumbersByMonth);
+      if (res.usedNumbersByYear) {
+        writeStorage('usedByYear', res.usedNumbersByYear);
       }
 
       const availableMonths = res.months || [getTodayDate().slice(0, 7)];
@@ -1526,12 +1771,35 @@
       }
     }
 
-    // Open a saved challan file (desktop mode scrolls to the list / imports; browser mode opens file picker)
+    // Switch between dedicated full-screen Reports mode and the normal Challan page
+    function setReportsOnlyMode(enabled) {
+      document.body.classList.toggle('reportsOnly', enabled);
+      if (!enabled) {
+        setReportsOpen(false);
+      }
+    }
+
+    // Smoothly open or toggle the Reports panel at the bottom
+    function setReportsOpen(open) {
+      const panel = getEl('savedSection');
+      if (open) {
+        panel.classList.add('open');
+        getEl('reportsBtn').textContent = 'Hide reports';
+        setTimeout(function () {
+          panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 120);
+      } else {
+        panel.classList.remove('open');
+        getEl('reportsBtn').textContent = 'Reports';
+      }
+    }
+
+    // Open a saved challan file (desktop mode opens Reports smoothly; browser mode opens file picker)
     async function openChallanFile() {
       if (window.desktopAPI) {
-        getEl('savedSection').scrollIntoView({ behavior: 'smooth' });
-        getEl('searchBox').focus();
-        showMessage('Click any challan in the list above to open it, or click Import old files.');
+        setReportsOpen(true);
+        setTimeout(function () { getEl('searchBox').focus(); }, 200);
+        showMessage('Click any challan in Reports below to open it, or click Import old files.');
         return;
       }
 
@@ -1570,8 +1838,9 @@
         phone: escapeHtml(FACTORY.phone)
       };
 
-      // Format total across all material items
-      const totalQtyText = formatUnitTotals(data.items);
+      // Format total across all material items with "kgs"
+      const rawTotal = formatUnitTotals(data.items);
+      const totalQtyText = rawTotal ? rawTotal + ' kgs' : '';
 
       // Fixed column widths for the printed A4 table (5 columns matching the reference layout)
       const colgroupHtml =
@@ -1594,7 +1863,7 @@
             '<td>' + (index + 1) + '</td>' +
             '<td>' + escapeHtml(item.desc) + '</td>' +
             '<td>' + escapeHtml(item.hsn) + '</td>' +
-            '<td>' + bagBreakdown + escapeHtml(item.qty) + '</td>' +
+            '<td>' + bagBreakdown + escapeHtml(item.qty) + (item.qty ? ' kgs' : '') + '</td>' +
             '<td>' + escapeHtml(item.rem) + '</td>' +
             '</tr>'
           );
@@ -1690,7 +1959,7 @@
         dcNoAutoFilled = false;
       }
       if (event.target.id === 'date' && !currentChallanId && dcNoAutoFilled && event.target.value) {
-        getEl('no').value = getNextDcNoForMonth(event.target.value.slice(0, 7));
+        getEl('no').value = getNextDcNoForYear(event.target.value.slice(0, 4));
       }
       hasUnsavedChanges = true;
       armedAction = '';
@@ -1770,6 +2039,49 @@
       }
       showMessage('Choose "Save as PDF" in the print window.');
       window.print();
+    };
+
+    // "+ New Challan" button inside full-screen Reports mode returns to a blank challan
+    getEl('backToChallanBtn').onclick = function () {
+      setReportsOnlyMode(false);
+      startNewChallan();
+      window.scrollTo(0, 0);
+    };
+
+    // "Reports" button smoothly toggles the Reports panel at the bottom
+    getEl('reportsBtn').onclick = function () {
+      const isOpen = getEl('savedSection').classList.contains('open');
+      setReportsOpen(!isOpen);
+    };
+
+    // Keyboard shortcuts: Ctrl+S (Save) and Ctrl+P (Print)
+    document.addEventListener('keydown', function (event) {
+      if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey) {
+        const key = event.key.toLowerCase();
+        if (key === 's') {
+          event.preventDefault();
+          if (!getEl('saveBtn').disabled) {
+            saveChallan();
+          }
+        } else if (key === 'p') {
+          event.preventDefault();
+          getEl('printBtn').click();
+        }
+      }
+    });
+
+    // Apply saved Light/Dark theme and wire up the toggle button
+    function applyTheme(theme) {
+      const isDark = theme === 'dark';
+      document.body.classList.toggle('dark', isDark);
+      getEl('themeBtn').textContent = isDark ? 'Light mode' : 'Dark mode';
+    }
+
+    applyTheme(readStorage('theme', 'light'));
+    getEl('themeBtn').onclick = function () {
+      const nextTheme = document.body.classList.contains('dark') ? 'light' : 'dark';
+      writeStorage('theme', nextTheme);
+      applyTheme(nextTheme);
     };
 
     // Warn the user before closing the tab if there are unsaved changes
@@ -1886,8 +2198,8 @@
       if (res.folder) {
         getEl('folderText').textContent = 'Save folder: ' + res.folder;
       }
-      if (res.usedNumbersByMonth) {
-        writeStorage('usedByMonth', res.usedNumbersByMonth);
+      if (res.usedNumbersByYear) {
+        writeStorage('usedByYear', res.usedNumbersByYear);
       }
       await refreshMonthList(getEl('monthSelect').value);
       startNewChallan();
@@ -1920,10 +2232,13 @@
           currentMonthChallans = res.challans || currentMonthChallans;
           renderChallanList();
           startNewChallan();
+          setReportsOnlyMode(true);
+          window.scrollTo(0, 0);
           showMessage('Opened ' + formatMonthLabel(res.monthKey) + ' challans.');
           return;
         }
         if (res.challan) {
+          setReportsOnlyMode(false);
           fillFormData(res.challan);
           currentChallanId = res.challan.id || res.challan.no;
           loadedMonthKey = String(res.challan.date || '').slice(0, 7) || getTodayDate().slice(0, 7);
@@ -1947,6 +2262,7 @@
       });
     } else {
       getEl('savedSection').style.display = 'none';
+      getEl('reportsBtn').style.display = 'none';
       startNewChallan();
     }
   </script>
