@@ -376,6 +376,120 @@
       transition: opacity 0.25s ease;
     }
 
+    /* Hide main app while login lock screen is active */
+    body.locked main {
+      display: none;
+    }
+
+    /* Full-screen login lock overlay */
+    #loginScreen {
+      display: none;
+      min-height: 100vh;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    body.locked #loginScreen {
+      display: flex;
+    }
+
+    .loginCard {
+      width: 100%;
+      max-width: 380px;
+      background: #fff;
+      border: 1px solid #d6e0eb;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 8px 24px rgba(15, 35, 65, 0.1);
+    }
+
+    body.dark .loginCard {
+      background: #1e293b;
+      border-color: #334155;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .loginBrand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid #eef2f7;
+    }
+
+    body.dark .loginBrand {
+      border-bottom-color: #334155;
+    }
+
+    .loginBrand img {
+      width: 44px;
+      height: auto;
+    }
+
+    .loginBrand h1 {
+      margin: 0;
+      font-size: 18px;
+      color: #1b5e7a;
+    }
+
+    body.dark .loginBrand h1 {
+      color: #7dd3fc;
+    }
+
+    .loginBrand p {
+      margin: 2px 0 0 0;
+      font-size: 11px;
+      color: #64748b;
+    }
+
+    .passWrap {
+      position: relative;
+    }
+
+    .passWrap input {
+      padding-right: 64px;
+    }
+
+    #togglePassBtn {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-45%);
+      padding: 4px 10px;
+      font-size: 12px;
+      background: #f8fafc;
+      border-color: #cbd5e1;
+      color: #475569;
+    }
+
+    body.dark #togglePassBtn {
+      background: #334155;
+      border-color: #475569;
+      color: #e2e8f0;
+    }
+
+    #loginErr {
+      min-height: 18px;
+      margin: 10px 0 12px 0;
+      font-size: 13px;
+      color: #dc2626;
+    }
+
+    #loginBtn {
+      width: 100%;
+      background: #1f7a4c;
+      border-color: #1f7a4c;
+      color: #fff;
+      padding: 11px;
+    }
+
+    #loginBtn:hover {
+      background: #18623d;
+      border-color: #18623d;
+    }
+
     /* Hide the status message bar completely when there is no message */
     #msg:empty {
       display: none;
@@ -877,8 +991,34 @@
 <!-- End the head section -->
 </head>
 
-<!-- Start the visible body of the page -->
-<body>
+<!-- Start the visible body of the page (locked until login) -->
+<body class="locked">
+  <!-- Login lock screen shown every time the app opens -->
+  <div id="loginScreen">
+    <div class="loginCard">
+      <div class="loginBrand">
+        <img src="logo.png" alt="Manjeera Pipes Logo">
+        <div>
+          <h1>Delivery Challan Maker</h1>
+          <p>MANJEERA PIPES PRIVATE LIMITED</p>
+        </div>
+      </div>
+      <div class="formRows">
+        <label>Username
+          <input id="loginUser" type="text" autocomplete="off" placeholder="Enter username">
+        </label>
+        <label>Password
+          <div class="passWrap">
+            <input id="loginPass" type="password" autocomplete="off" placeholder="Enter password">
+            <button type="button" id="togglePassBtn">Show</button>
+          </div>
+        </label>
+      </div>
+      <div id="loginErr"></div>
+      <button type="button" id="loginBtn">Unlock App</button>
+    </div>
+  </div>
+
   <!-- Main container holding the form and buttons -->
   <main>
     <!-- Top-left subtle brand logo and title (no card box) + Theme toggle -->
@@ -1050,6 +1190,10 @@
     function getEl(id) {
       return document.getElementById(id);
     }
+
+    // Hardcoded login credentials required every time the app opens
+    const AUTH_USER = 'admin';
+    const AUTH_PASS = 'admin';
 
     // Hardcoded factory details (update these values here whenever needed)
     const FACTORY = {
@@ -2054,8 +2198,11 @@
       setReportsOpen(!isOpen);
     };
 
-    // Keyboard shortcuts: Ctrl+S (Save) and Ctrl+P (Print)
+    // Keyboard shortcuts: Ctrl+S (Save) and Ctrl+P (Print) — disabled while login screen is shown
     document.addEventListener('keydown', function (event) {
+      if (document.body.classList.contains('locked')) {
+        return;
+      }
       if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey) {
         const key = event.key.toLowerCase();
         if (key === 's') {
@@ -2083,6 +2230,36 @@
       writeStorage('theme', nextTheme);
       applyTheme(nextTheme);
     };
+
+    // Wire up Login lock screen (required every time the app opens)
+    function tryUnlockApp() {
+      const u = getEl('loginUser').value.trim();
+      const p = getEl('loginPass').value;
+      if (u === AUTH_USER && p === AUTH_PASS) {
+        document.body.classList.remove('locked');
+        getEl('loginErr').textContent = '';
+        getEl('loginPass').value = '';
+      } else {
+        getEl('loginErr').textContent = 'Incorrect username or password.';
+        getEl('loginPass').focus();
+      }
+    }
+
+    getEl('togglePassBtn').onclick = function () {
+      const passEl = getEl('loginPass');
+      const hidden = passEl.type === 'password';
+      passEl.type = hidden ? 'text' : 'password';
+      getEl('togglePassBtn').textContent = hidden ? 'Hide' : 'Show';
+    };
+
+    getEl('loginBtn').onclick = tryUnlockApp;
+    getEl('loginUser').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') getEl('loginPass').focus();
+    });
+    getEl('loginPass').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') tryUnlockApp();
+    });
+    setTimeout(function () { getEl('loginUser').focus(); }, 100);
 
     // Warn the user before closing the tab if there are unsaved changes
     window.onbeforeunload = function (event) {
